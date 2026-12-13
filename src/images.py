@@ -101,9 +101,9 @@ def _check_settings_file(out_dir: Path, fp: Mapping[str, Any]) -> None:
             )
         return
     out_dir.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
+    tmp = path.with_suffix(f".json.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(dict(fp), indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, path)
+    _replace_or_accept_existing(tmp, path)
 
 
 def _to_rgb(img: Image.Image) -> Image.Image:
@@ -157,7 +157,8 @@ def prepare(
         if (tw, th) != (w, h):
             resample = getattr(Image.Resampling, fp["resample"])
             img = img.resize((tw, th), resample=resample)
-        tmp = dst.with_name(dst.name + ".tmp")
+        # Per-process temp name: several runner processes (one per model) may prepare the same image.
+        tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")
         # No exif=/icc_profile= arguments -> Pillow writes no metadata. Baseline JPEG, fixed settings.
         img.save(
             tmp,
@@ -167,8 +168,21 @@ def prepare(
             optimize=False,
             progressive=False,
         )
-    os.replace(tmp, dst)
+    _replace_or_accept_existing(tmp, dst)
     return dst
+
+
+def _replace_or_accept_existing(tmp: Path, dst: Path) -> None:
+    """Atomic rename; if another process holds/just wrote ``dst`` (Windows WinError 32), keep theirs.
+
+    Preprocessing is deterministic, so a concurrently written ``dst`` has identical bytes.
+    """
+    try:
+        os.replace(tmp, dst)
+    except PermissionError:
+        if not dst.exists():
+            raise
+        tmp.unlink(missing_ok=True)
 
 
 @dataclass(frozen=True)
