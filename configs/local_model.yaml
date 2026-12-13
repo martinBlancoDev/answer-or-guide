@@ -1,0 +1,63 @@
+# Local, on-device VLM: LFM2.5-VL-1.6B (Liquid AI), GGUF, served by llama.cpp's OpenAI-compatible server.
+# Owner: Track D. Read by scripts/serve_llama.ps1, scripts/serve_llama.sh, src/models/llama_local.py,
+# scripts/time_local.py. Details, checksums and measured timings: docs/local_model.md.
+
+# Must equal the key in configs/models.yaml (the runner uses it in cache keys: results/cache/<model_id>/...).
+model_id: lfm2.5-vl-1.6b
+
+weights:
+  hf_repo: LiquidAI/LFM2.5-VL-1.6B-GGUF                     # official Liquid AI GGUF repo (verified 2026-12-13)
+  hf_revision: 36fc16bc95133424921bcc3da009e83b2f23ffb5     # commit the files below were downloaded from
+  model_dir: C:/data/models/lfm2.5-vl-1.6b                  # outside the repo; env LFM_MODEL_DIR overrides
+  model_file: LFM2.5-VL-1.6B-Q4_K_M.gguf                    # 730,896,256 bytes
+  model_sha256: aefc3c97c9eb30d9c0dd6af4c38250f5f5106b57c8cf92de7914c7d0a9c94da2
+  mmproj_file: mmproj-LFM2.5-VL-1.6b-Q8_0.gguf              # 583,109,888 bytes (vision encoder + projector)
+  mmproj_sha256: 2ce89e610c56f3198ece2b86cf61743a08b9307279c89125eb2412ebb908689d
+  license: LFM Open License v1.0 (HF license id "lfm1.0")
+  license_url: https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-GGUF/blob/main/LICENSE
+
+server:
+  # native = llama-server.exe on Windows (winget package ggml.llamacpp, or an official release zip).
+  # docker = official image below (CPU build): fallback if Windows Smart App Control blocks the unsigned
+  #          native DLLs again (see docs/local_model.md, "Runtime status"); Docker Desktop must be running.
+  backend: native
+  native_exe: null            # null = auto-detect: PATH, then the winget package dir, then C:/data/tools/llama.cpp/*/
+  docker_image: ghcr.io/ggml-org/llama.cpp:server-b13186   # index digest sha256:9abaead7ab047ce5b15d20277e42436f0b6298323c2cd1bedf8732c7dda8226c
+  docker_container: aog-llama-server
+  host: 127.0.0.1
+  port: 8080
+  # One image (<= 1024 px long edge; LFM2.5-VL tiles 512x512 + thumbnail: measured ~1,780 image tokens)
+  # + system/user prompt (C3: 454 tokens; total C3 prompt 2,233) + max_tokens output fits in 4096.
+  ctx_size: 4096
+  threads: 4                  # = physical cores of the i5-1135G7
+  parallel: 1                 # one slot: the whole context goes to one request (default -1 = auto splits it)
+  device: none                # never offload (CPU only, also for the Vulkan build); mmproj stays on CPU too
+  image_max_tokens: null      # null = model default (64..256). NOTE: 256 IS the default and does NOT stop tiling;
+                              # to avoid tiling, downscale the input instead (client.max_long_edge)
+  server_timeout_s: 600       # llama-server read/write timeout (-to)
+  log_file: logs/llama_server.log
+  startup_timeout_s: 240      # wait this long for GET /health == 200 after start
+  extra_args: []              # appended verbatim to the llama-server command line
+
+client:
+  base_url: http://127.0.0.1:8080
+  connect_timeout_s: 5
+  request_timeout_s: 600      # one CPU request took ~2-2.5 min (1024 px, tiled) on the i5 laptop
+  max_retries: 3              # retries on connection errors, timeouts, HTTP 429/5xx (503 = still loading)
+  backoff_s: 2.0              # exponential: 2, 4, 8 s
+  # null = send the shared preprocessed image (long edge <= 1024) byte-identical, as every model gets.
+  # 720 = downscale before sending: below LFM2.5-VL's tiling threshold (~524k px) the image is encoded
+  # as ONE tile (~236 image tokens instead of ~1,780; measured ~8x faster on this CPU, less detail).
+  # Changing this changes the model's input -> decide before the full run and report it in the paper.
+  max_long_edge: null
+
+# Recommended by the model card (LiquidAI/LFM2.5-VL-1.6B, "Generation parameters") and by the GGUF repo's
+# leap/*.json manifests: temperature=0.1, min_p=0.15, repetition_penalty=1.05.
+sampling:
+  temperature: 0.1
+  min_p: 0.15
+  repeat_penalty: 1.05
+  seed: 42                    # fixed seed for reproducibility
+  max_tokens: 256             # default cap when the caller passes none (enough for the C3 JSON)
+  cache_prompt: true          # llama.cpp default: reuse the KV cache of a shared prefix (system prompt).
+                              # Faster; logits may differ in the last bits vs. no caching (see server README).
