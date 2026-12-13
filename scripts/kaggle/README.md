@@ -34,7 +34,7 @@ works via a source build), **Internet = On**, **Persistence = Files only** (opti
 ## 2. Cells
 ```python
 # Cell 1: code at the pinned commit
-COMMIT = "PUT_THE_PINNED_COMMIT_HASH_HERE"
+COMMIT = "1da1b3ccdfd06af88c9466025c6aeee037ddc506"  # prompts v1 frozen (2026-12-13)
 !git clone -q https://github.com/martinBlancoDev/answer-or-guide.git /kaggle/working/answer-or-guide
 %cd /kaggle/working/answer-or-guide
 !git checkout -q {COMMIT} && git log -1 --oneline
