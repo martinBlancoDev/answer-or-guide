@@ -1,0 +1,12 @@
+# Data lives outside the repo (and outside OneDrive). Override the root with env VIZWIZ_ROOT.
+data_root: C:/data/vizwiz
+layout:
+  raw: raw                          # downloaded zips
+  images_val: images/val            # VizWiz-VQA val images (extracted)
+  images_train: images/train        # VizWiz train images (QualityIssues probe training)
+  annotations_vqa: annotations/vqa  # train.json / val.json / test.json
+  annotations_quality: annotations/quality
+  preprocessed: preprocessed/1024   # long edge <= 1024 px, identical input for every model
+models_root: C:/data/models         # GGUF weights for the local VLM
+splits_dir: data/splits             # in repo: question_id lists only
+seed: 42

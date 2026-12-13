@@ -1,0 +1,40 @@
+# --- Private / local-only ---
+.env
+A1_AnswerOrGuide_ClaudeCode.md
+.local/
+
+# --- Data: VizWiz images come from blind users; never redistribute ---
+data/*
+!data/splits/
+data/splits/*
+!data/splits/*.json
+# Model response cache may transcribe private text read from images (names, documents, cards).
+results/cache/
+results/raw/
+/models/
+*.gguf
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.ruff_cache/
+
+# --- Logs / OS ---
+logs/
+*.log
+.DS_Store
+Thumbs.db
+
+# --- LaTeX build ---
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out
+paper/*.synctex.gz
+paper/*.log
