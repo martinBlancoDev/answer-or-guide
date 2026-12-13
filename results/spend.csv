@@ -1199,3 +1199,32 @@ timestamp,model,condition,effort,n_items,input_tokens,output_tokens,thinking_tok
 2026-12-13T20:14:57+00:00,claude-opus-5-5,C3_guide,low,1,1688,45,0,0.007652,6.757990,sync,pilot prompt=v1
 2026-12-13T20:14:58+00:00,claude-opus-5-5,C3_guide,low,1,1688,57,0,0.007892,6.765882,sync,pilot prompt=v1
 2026-12-13T20:15:00+00:00,claude-opus-5-5,C3_guide,low,1,1688,83,0,0.008412,6.774294,sync,pilot prompt=v1
+2026-12-13T21:21:39+00:00,claude-sonnet-5-5,C1_plain,low,250,260735,3535,0,0.278410,7.052704,batch,batch:msgbatch_015GeR1SNCxCCLCNR6iGweBr
+2026-12-13T21:21:52+00:00,claude-opus-5-5,C2_abstain,low,355,435590,29933,4060,1.170510,8.223214,batch,batch:msgbatch_015mzzzpEiAcQCAXcMtorsoY
+2026-12-13T21:22:31+00:00,claude-fable-5-2,C1_plain,low,1150,1199086,24118,1642,5.278704,13.501918,batch,batch:msgbatch_017rciJfGjERRYSkTZ1HpF77
+2026-12-13T21:22:44+00:00,claude-sonnet-5-5,C3_guide,low,361,577281,23025,587,0.692406,14.194324,batch,batch:msgbatch_019VX63z5DV7q9PtpvWcXu7v
+2026-12-13T21:23:20+00:00,claude-sonnet-5-5,C3_guide,low,1139,1834560,71500,579,2.192060,16.386384,batch,batch:msgbatch_01AKs85PgKuHCB6d3dQDAyvK
+2026-12-13T21:23:28+00:00,claude-opus-5-5,C1_plain,low,250,260735,9856,7402,0.620030,17.006414,batch,batch:msgbatch_01AoaprR5ftZS38m498AwgZj
+2026-12-13T21:24:05+00:00,claude-sonnet-5-5,C1_plain,low,1150,1199086,21866,0,1.308416,18.314830,batch,batch:msgbatch_01B9bBpn3mzZhwmpPkRP9zGh
+2026-12-13T21:24:40+00:00,claude-fable-5-2,C2_abstain,low,1145,1413751,78424,1352,7.223484,25.538314,batch,batch:msgbatch_01DZuNAw9morTzvf8rYxDswA
+2026-12-13T21:25:21+00:00,claude-opus-5-5,C3_guide,low,1139,1834560,100867,33444,4.677790,30.216104,batch,batch:msgbatch_01G9jVLkAE14SWPQL94dJFZJ
+2026-12-13T21:25:56+00:00,claude-opus-5-5,C1_plain,low,1150,1199086,50807,39474,2.906242,33.122346,batch,batch:msgbatch_01HETdbkyYRZrp49YYsbJdSd
+2026-12-13T21:26:33+00:00,claude-sonnet-5-5,C2_abstain,low,1145,1413751,119652,0,2.012011,35.134357,batch,batch:msgbatch_01JnrQ9Jw1pcjgexpndWfNWv
+2026-12-13T21:26:47+00:00,claude-haiku-5-5,C2_abstain,low,355,435590,54088,32043,0.035301,35.169659,batch,batch:msgbatch_01JoBSxnF7ukhjDvhjk1F2Nw
+2026-12-13T21:27:22+00:00,claude-haiku-5-5,C2_abstain,low,1145,1413751,188083,116876,0.117708,35.287366,batch,batch:msgbatch_01KeRgyCnff8CF9oYC1zLd9i
+2026-12-13T21:28:01+00:00,claude-haiku-5-5,C1_plain,low,1150,1199086,133054,122923,0.093218,35.380584,batch,batch:msgbatch_01L3kbc5XKWM11jKVctR6UKp
+2026-12-13T21:28:37+00:00,claude-opus-5-5,C2_abstain,low,1145,1413751,102224,15114,3.849742,39.230326,batch,batch:msgbatch_01NkUdMrtEuAVGgVLfE1n7hF
+2026-12-13T21:28:47+00:00,claude-fable-5-2,C2_abstain,low,355,435590,22810,0,2.198560,41.428886,batch,batch:msgbatch_01PvpmGQpt2BCjP4FMbReFv9
+2026-12-13T21:29:37+00:00,claude-haiku-5-5,C3_guide,low,1139,1834560,234454,171950,0.150342,41.579228,batch,batch:msgbatch_01PzBw8KG5SLW5Ji6UwvJ58r
+2026-12-13T21:29:44+00:00,claude-sonnet-5-5,C3_guide,high,200,319864,17750,6449,0.408614,41.987842,batch,batch:msgbatch_01QLitdRexDCWLEKm1UWn4Kg
+2026-12-13T21:29:51+00:00,claude-haiku-5-5,C1_plain,low,250,260735,25142,22914,0.019322,42.007164,batch,batch:msgbatch_01QtceaNJPpaBLg2emVQd64L
+2026-12-13T21:30:02+00:00,claude-sonnet-5-5,C2_abstain,low,355,435590,35422,0,0.612700,42.619864,batch,batch:msgbatch_01SHF99vhfMxHW46bx4L3Vpm
+2026-12-13T21:30:13+00:00,claude-fable-5-2,C3_guide,low,361,577281,20464,0,2.718404,45.338268,batch,batch:msgbatch_01SkmJme4ibHffsdWDd8XfXS
+2026-12-13T21:30:21+00:00,claude-fable-5-2,C1_plain,low,250,260735,4090,0,1.124740,46.463008,batch,batch:msgbatch_01SyuV2jCehWvCLA65DjzWkx
+2026-12-13T21:30:55+00:00,claude-fable-5-2,C3_guide,low,1139,1834560,66769,0,8.673620,55.136628,batch,batch:msgbatch_01TFQuXURra4dRrS76RoydfR
+2026-12-13T21:31:06+00:00,claude-sonnet-5-5,C1_plain,low,350,363755,6847,0,0.397990,55.534618,batch,batch:msgbatch_01TK2rYNCqdvdZcpjgCG9HHe
+2026-12-13T21:31:17+00:00,claude-opus-5-5,C3_guide,low,361,577281,29705,8921,1.451612,56.986230,batch,batch:msgbatch_01V3zifiv1cntufWbsTeFtAu
+2026-12-13T21:31:27+00:00,claude-fable-5-2,C1_plain,low,350,363755,4996,0,1.554940,58.541170,batch,batch:msgbatch_01VkVxXXdxgzwoN7ecrQSJ3L
+2026-12-13T21:31:38+00:00,claude-haiku-5-5,C1_plain,low,350,363755,35288,32290,0.027010,58.568180,batch,batch:msgbatch_01X4Ljfrg4sWmtiavzkxJL6E
+2026-12-13T21:31:48+00:00,claude-opus-5-5,C1_plain,low,350,363755,13310,10107,0.860610,59.428790,batch,batch:msgbatch_01XTJGcZBYooAT37pyafssta
+2026-12-13T21:31:57+00:00,claude-haiku-5-5,C3_guide,low,361,577281,66603,47060,0.045515,59.474305,batch,batch:msgbatch_01Y8a6wejY1JRWG3wpYranZj
