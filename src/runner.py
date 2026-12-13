@@ -103,9 +103,13 @@ def default_image_path_fn() -> Callable[[str], Path]:
     return lambda qid: Path(data.image_path(qid))
 
 
-def default_prompt_builder() -> Callable[[str, str], Any]:
+def default_prompt_builder(version: str | None = None) -> Callable[[str, str], Any]:
+    """Prompt builder for real runs; ``version`` None -> src.prompts.DEFAULT_VERSION."""
     prompts = importlib.import_module("src.prompts")  # Track C
-    return prompts.build
+    if version is None:
+        return prompts.build
+    prompts.load_prompts(version)  # fail fast if configs/prompts_<version>.yaml is missing/inconsistent
+    return lambda condition, question: prompts.build(condition, question, version=version)
 
 
 def make_client(model_id: str, effort: str | None, config: Mapping[str, Any]) -> Any:
@@ -640,7 +644,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--dry-run", action="store_true", help="estimate cost only; no network")
     ap.add_argument("--confirm", action="store_true", help="required for any real (paid) call")
     ap.add_argument("--project-costs", action="store_true", help="project full-run cost from cached pilot usage")
-    ap.add_argument("--prompt-version", help="restrict --project-costs to one prompt version")
+    ap.add_argument("--prompt-version", help="prompt version for real runs (configs/prompts_<v>.yaml; default src.prompts.DEFAULT_VERSION) and filter for --project-costs")
     return ap.parse_args(argv)
 
 
@@ -671,7 +675,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except Exception as e:  # noqa: BLE001
         missing.append(f"src.data ({type(e).__name__}: {e})")
     try:
-        prompt_builder = default_prompt_builder()
+        prompt_builder = default_prompt_builder(args.prompt_version)
     except Exception as e:  # noqa: BLE001
         missing.append(f"src.prompts ({type(e).__name__}: {e})")
 

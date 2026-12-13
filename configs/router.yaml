@@ -1,0 +1,114 @@
+# configs/router.yaml — quality-flaw probe + C4 router (Track F, Sprint 3).
+# Read by src/embeddings.py, src/probe.py, src/router.py, scripts/embed.py. Details: docs/router.md.
+#
+# SOURCES (checked 2026-12-13):
+#   [HF-API]  huggingface_hub.HfApi().model_info("google/siglip-base-patch16-224", files_metadata=True):
+#             commit 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed, tag license:apache-2.0, library transformers,
+#             model.safetensors = 812,672,320 bytes.
+#   [HF-CFG]  preprocessor_config.json at that commit: SiglipImageProcessor, do_resize size 224x224 (no crop),
+#             resample 3 (= PIL BICUBIC), rescale_factor 1/255, image_mean/std [0.5, 0.5, 0.5].
+#   [HF-CARD] README.md at that commit: "license: apache-2.0"; "Images are resized/rescaled to the same
+#             resolution (224x224) and normalized ... mean (0.5, 0.5, 0.5) and standard deviation (0.5, 0.5, 0.5)".
+#   [TF]      transformers 5.27.1 modeling_siglip.py: SiglipVisionModel.pooler_output = attention-pooling (MAP)
+#             head output = what SiglipModel.get_image_features returns (the contrastive image embedding).
+#   [DATA]    docs/dataset_card.md (present = >= 2 of 5 votes; probe pool = train+val minus eval/dev).
+#   [PLAN]    A1 plan, Sprint 3.
+
+encoder:
+  name: siglip-base-patch16-224               # slug used in directory / file names
+  hf_repo: google/siglip-base-patch16-224     # [HF-API]
+  revision: 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed   # [HF-API] pinned commit
+  license: apache-2.0                         # [HF-API] tag + [HF-CARD]
+  model_dir: C:/data/models/siglip-base-patch16-224   # weights OUTSIDE the repo; env SIGLIP_MODEL_DIR overrides
+  weight_files: [config.json, preprocessor_config.json, model.safetensors, README.md]
+  model_class: SiglipVisionModel              # vision tower only (text tower never loaded)
+  # Preprocessing, re-implemented with PIL + NumPy exactly as [HF-CFG] (verify: scripts/embed.py --verify-preprocessing)
+  image_size: 224                             # squash-resize to 224x224: the WHOLE frame is kept (no centre crop),
+                                              # which matters for framing (FRM) and finger-at-the-edge (OBS) flaws
+  resample: BICUBIC                           # PIL resample 3
+  rescale_factor: 0.00392156862745098         # 1/255
+  image_mean: [0.5, 0.5, 0.5]
+  image_std: [0.5, 0.5, 0.5]
+  features: [pooled, mean_tokens]             # pooled = MAP-head embedding (768); mean_tokens = mean of the 196
+                                              # final patch tokens after post-layernorm (768). Both stored.
+  dim: 768
+
+embeddings:
+  root: embeddings                            # under VIZWIZ_ROOT -> C:/data/vizwiz/embeddings/<encoder.name>/<set>/
+  # Encoder input: the ORIGINAL file, decoded in memory with the EXIF orientation tag IGNORED (stored pixel grid,
+  # the same policy as src/images.py `exif_orientation: ignore`, so a sideways photo stays sideways = ROT visible).
+  # "preprocessed" = use src.images.prepare() (<=1024 px JPEG q90, what the VLMs see); only sensible for eval/dev.
+  source: original
+  # JPEG draft decoding: libjpeg decodes at 1/2, 1/4 or 1/8 scale (DCT scaling) as long as the result stays
+  # >= draft_size on both sides; deterministic and much faster for large photos. The encoder then resizes to 224.
+  # null = full-resolution decode.
+  jpeg_draft_size: 448
+  shard_size: 256                             # images per .npz shard (atomic write; a crash loses < 1 shard)
+  batch_size: 8                               # images per forward pass (small: shared laptop)
+  torch_threads: 2                            # hard cap (machine shared with another project)
+  min_free_ram_gb_start: 3.0                  # refuse to load the model below this much free RAM
+  min_free_ram_gb_run: 1.0                    # stop gracefully (resumable) if free RAM falls below this mid-run
+  seed: 42
+  # Default training subsample (used only when the user chooses the subsample route; 0 = full pool).
+  subsample_default: 10000
+
+probe:
+  # Plan: "unrecognizable + 6 flaws". OTH ("other", 0.8% prevalence, free-text reasons, no concrete action) is
+  # trained as an auxiliary diagnostic head and reported, but never used for routing or guidance.
+  labels: [unrecognizable, BLR, FRM, OBS, DRK, BRT, ROT]
+  aux_labels: [OTH]
+  features: [pooled]                          # which stored arrays to concatenate (try [pooled, mean_tokens])
+  C_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0]   # inverse L2 strength; chosen per label by CV
+  cv_folds: 5
+  cv_metric: roc_auc                          # selection criterion (ties -> smaller C = stronger regularisation)
+  class_weight: balanced                      # w_c = n / (2 * n_c) per label
+  max_iter: 3000
+  holdout_fraction: 0.2                       # held-out split drawn from the TRAINING POOL (never eval/dev)
+  seed: 42
+  out_dir: results/probe                      # aggregate metrics JSON + joblib probe (no per-image data)
+
+router:
+  gate: unrec                                 # primary rule (plan): route to guidance iff P(unrecognizable) >= tau
+  gate_methods: [unrec, max, learned]         # explored on dev (docs/router.md section 6)
+  max_gate_labels: [unrecognizable, OBS, DRK, BRT]   # labels whose max is the "max" gate score
+  max_acc_drop: 0.02                          # constraint: answerable accuracy >= C1 - 2 points (fraction)
+  guidance_labels: [BLR, FRM, OBS, DRK, BRT, ROT]
+  max_actions: 2                              # like C3: 1-2 actions
+  min_actions: 1                              # always give at least one action when routed
+  language: en                                # language of the message kept in Parsed.raw_text (both are stored)
+  bootstrap: 200                              # dev bootstrap resamples to report tau stability (0 = off)
+  out_dir: results/router                     # aggregate JSON only (tau, sweep, metrics, cost)
+  # Flaw -> action in the controlled guidance vocabulary (docs/CONTRACTS.md). FRM has 6 directional actions;
+  # a global image embedding cannot tell the direction, so the router always says MOVE_BACK (scored at
+  # category level FRAMING, so the direction does not affect guidance F1).
+  actions:
+    BLR: HOLD_STEADY
+    FRM: MOVE_BACK
+    OBS: REMOVE_OBSTRUCTION
+    DRK: MORE_LIGHT
+    BRT: REDUCE_GLARE
+    ROT: ROTATE_CAMERA
+    OTH: OTHER
+  # Spoken by a screen reader: short, concrete, second person. Spanish uses the informal "tu".
+  # [VERIFY] Spanish wording reviewed by a native speaker; English wording reviewed with a blind user if possible.
+  templates:
+    en:
+      prefix: "I can't answer from this photo."
+      fallback: "Please take the photo again."
+      BLR: "It looks blurry: hold the phone steady, with both hands if you can, and take the photo again."
+      FRM: "Part of the object seems to be cut off: move the phone back a little so the whole object fits in the picture."
+      OBS: "Something, maybe a finger, is covering the camera: move your fingers away from the lens."
+      DRK: "It is too dark: turn on a light or move somewhere brighter."
+      BRT: "There is too much light or glare: tilt the object a little or move away from direct light."
+      ROT: "The photo seems sideways or upside down: hold the phone upright and level."
+      OTH: "Something else is wrong with the photo: please take it again."
+    es:
+      prefix: "No puedo responder con esta foto."
+      fallback: "Por favor, vuelve a tomar la foto."
+      BLR: "Está borrosa: sujeta el teléfono firme, si puedes con las dos manos, y vuelve a tomar la foto."
+      FRM: "Parece que parte del objeto queda fuera: aleja un poco el teléfono para que el objeto entero quepa en la foto."
+      OBS: "Algo, quizá un dedo, tapa la cámara: aparta los dedos de la cámara."
+      DRK: "Está demasiado oscura: enciende una luz o ve a un lugar con más luz."
+      BRT: "Hay demasiada luz o reflejos: inclina un poco el objeto o aléjate de la luz directa."
+      ROT: "La foto parece girada o al revés: sostén el teléfono derecho y nivelado."
+      OTH: "Hay otro problema con la foto: por favor, vuelve a tomarla."
