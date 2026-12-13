@@ -31,7 +31,11 @@ server:
   ctx_size: 4096
   threads: 4                  # = physical cores of the i5-1135G7
   parallel: 1                 # one slot: the whole context goes to one request (default -1 = auto splits it)
-  device: none                # never offload (CPU only, also for the Vulkan build); mmproj stays on CPU too
+  # Device placement. CPU only (default): device none, mmproj_device none.
+  # Intel Iris Xe iGPU via the Vulkan build (winget): device Vulkan0 (+ gpu_layers 99) and/or mmproj_device Vulkan0.
+  device: none                # language model: none = CPU; Vulkan0 = iGPU
+  gpu_layers: 0               # LM layers offloaded to `device` (99 = all); ignored when device is none
+  mmproj_device: none         # vision encoder + projector: none = CPU; Vulkan0 = iGPU
   image_max_tokens: null      # null = model default (64..256). NOTE: 256 IS the default and does NOT stop tiling;
                               # to avoid tiling, downscale the input instead (client.max_long_edge)
   server_timeout_s: 600       # llama-server read/write timeout (-to)

@@ -118,6 +118,14 @@ def server_memory() -> dict[str, Any]:
         except ValueError:
             state = {}
     try:
+        if sys.platform.startswith("linux"):  # e.g. Kaggle: peak RSS from /proc + GPU memory from nvidia-smi
+            pid = subprocess.run(["pgrep", "-f", "llama-server"], capture_output=True, text=True).stdout.split()[0]
+            status = Path(f"/proc/{pid}/status").read_text()
+            kb = {ln.split(":")[0]: int(ln.split()[1]) for ln in status.splitlines() if ln.startswith(("VmHWM", "VmRSS"))}
+            gpu = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader"],
+                                 capture_output=True, text=True).stdout.strip()
+            return {"backend": "linux", "pid": int(pid), "peak_mb": round(kb["VmHWM"] / 1024, 1),
+                    "current_mb": round(kb["VmRSS"] / 1024, 1), "gpu_apps": gpu, "scope": "process RSS"}
         if state.get("backend") == "docker":
             name = state.get("container", "aog-llama-server")
             peak = subprocess.run(["docker", "exec", name, "cat", "/sys/fs/cgroup/memory.peak"],
@@ -126,12 +134,17 @@ def server_memory() -> dict[str, Any]:
                                  capture_output=True, text=True, timeout=20)
             return {"backend": "docker", "peak_mb": round(int(peak.stdout.strip()) / 2**20, 1),
                     "current_mb": round(int(cur.stdout.strip()) / 2**20, 1), "scope": "container cgroup"}
-        ps = ("Get-Process -Name llama-server -ErrorAction Stop | ForEach-Object "
-              "{ '{0} {1} {2}' -f $_.Id, $_.WorkingSet64, $_.PeakWorkingSet64 }")
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=30)
-        pid, ws, peak = r.stdout.split()[:3]
+        # Working set (+ peak) of the process, and the GPU shared memory it holds (iGPU/Vulkan allocations
+        # live in shared system RAM and are not part of the working set).
+        ps = ("$p = Get-Process -Name llama-server -ErrorAction Stop | Select-Object -First 1; "
+              "$g = (Get-Counter \"\\GPU Process Memory(pid_$($p.Id)_*)\\Shared Usage\" -ErrorAction SilentlyContinue)"
+              ".CounterSamples | Measure-Object CookedValue -Sum; "
+              "'{0} {1} {2} {3}' -f $p.Id, $p.WorkingSet64, $p.PeakWorkingSet64, [int64]$g.Sum")
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=60)
+        pid, ws, peak, gpu_shared = r.stdout.split()[:4]
         return {"backend": "native", "pid": int(pid), "peak_mb": round(int(peak) / 2**20, 1),
-                "current_mb": round(int(ws) / 2**20, 1), "scope": "process working set"}
+                "current_mb": round(int(ws) / 2**20, 1), "gpu_shared_mb": round(int(gpu_shared) / 2**20, 1),
+                "scope": "process working set (+ GPU shared memory, current)"}
     except Exception as exc:  # noqa: BLE001 - diagnostics only
         return {"error": f"{type(exc).__name__}: {exc}"}
 

@@ -27,11 +27,15 @@
   powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Action status
   powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Action stop
   powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Backend native -Action print
+  powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Device Vulkan0 -GpuLayers 99 -MmprojDevice Vulkan0
 #>
 param(
     [ValidateSet("start", "stop", "status", "print")] [string]$Action = "start",
     [ValidateSet("", "native", "docker")] [string]$Backend = "",
     [string]$Config = "",
+    [string]$Device = "",          # override server.device (e.g. Vulkan0 = Intel Iris Xe iGPU)
+    [int]$GpuLayers = -1,          # override server.gpu_layers (99 = all LM layers on -Device)
+    [string]$MmprojDevice = "",    # override server.mmproj_device (none = vision encoder on CPU)
     [string[]]$ExtraArgs = @()
 )
 
@@ -73,11 +77,17 @@ function Get-ServerArgs($cfg, [string]$ModelPath, [string]$MmprojPath, [string]$
         "-m", $ModelPath, "--mmproj", $MmprojPath,
         "--host", $ListenHost, "--port", "$ListenPort",
         "-c", "$($s.ctx_size)", "-t", "$($s.threads)", "-np", "$($s.parallel)",
-        "--device", "$($s.device)", "--no-mmproj-offload",
         "-to", "$($s.server_timeout_s)", "--no-webui",
         "--temp", "$($sp.temperature)", "--min-p", "$($sp.min_p)", "--repeat-penalty", "$($sp.repeat_penalty)",
         "--log-file", $LogFile
     )
+    # Device placement: language model on $dev (with $ngl layers), vision encoder (mmproj) on $mmdev.
+    $dev = if ($Device) { $Device } elseif ($s.device) { [string]$s.device } else { "none" }
+    $ngl = if ($GpuLayers -ge 0) { $GpuLayers } elseif ($null -ne $s.gpu_layers) { [int]$s.gpu_layers } else { 0 }
+    $mmdev = if ($MmprojDevice) { $MmprojDevice } elseif ($s.mmproj_device) { [string]$s.mmproj_device } else { "none" }
+    $a += @("--device", $dev)
+    if ($dev -ne "none") { $a += @("-ngl", "$ngl") }
+    if ($mmdev -eq "none") { $a += "--no-mmproj-offload" } else { $a += @("--mmproj-device", $mmdev) }
     if ($s.image_max_tokens) { $a += @("--image-max-tokens", "$($s.image_max_tokens)") }
     if ($s.extra_args) { $a += @($s.extra_args | ForEach-Object { "$_" }) }
     if ($ExtraArgs) { $a += @($ExtraArgs | ForEach-Object { $_ -split '\s+' } | Where-Object { $_ }) }

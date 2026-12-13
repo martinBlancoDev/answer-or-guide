@@ -47,9 +47,9 @@ was *On* (`VerifiedAndReputablePolicyState = 1`) and blocked the unsigned, brand
 At 14:21:00 local time a Code Integrity policy refresh occurred (event 3101). Since then SAC
 reports **Off** (`SmartAppControlState = Off`, registry state 0) and the winget build runs. *Track D did not
 change any security setting*; the switch was made outside this track (presumably by the user).
-[VERIFY with the user] that turning SAC off was intended. On some Windows 11 builds SAC cannot be re-enabled
-without reinstalling Windows [VERIFY for this build, 26300 / 26H2]. If SAC is turned back on, use
-`-Backend docker` (Docker Desktop must not be paused) or the Kaggle/Colab route.
+**The user confirmed that they turned SAC off on purpose.** On some Windows 11 builds SAC cannot be re-enabled
+without reinstalling Windows [VERIFY for this build, 26300 / 26H2]. If SAC is ever turned back on, use
+`-Backend docker` (Docker Desktop must not be paused) or the Kaggle route (§7).
 
 ## 3. Server command
 
@@ -59,17 +59,30 @@ It reads `configs/local_model.yaml` and runs:
 ```
 llama-server.exe -m C:\data\models\lfm2.5-vl-1.6b\LFM2.5-VL-1.6B-Q4_K_M.gguf
   --mmproj C:\data\models\lfm2.5-vl-1.6b\mmproj-LFM2.5-VL-1.6b-Q8_0.gguf
-  --host 127.0.0.1 --port 8080 -c 4096 -t 4 -np 1 --device none --no-mmproj-offload
+  --host 127.0.0.1 --port 8080 -c 4096 -t 4 -np 1
   -to 600 --no-webui --temp 0.1 --min-p 0.15 --repeat-penalty 1.05
-  --log-file logs\llama_server.log
+  --log-file logs\llama_server.log --device none --no-mmproj-offload
 ```
+
+**Device placement** (`server.device`, `server.gpu_layers`, `server.mmproj_device` in the config, or one-off
+overrides `-Device`, `-GpuLayers`, `-MmprojDevice`). The winget build is the Vulkan build;
+`llama-server --list-devices` shows `Vulkan0: Intel(R) Iris(R) Xe Graphics (8191 MiB, 7403 MiB free)`
+(shared system RAM; Intel driver 27.20.100.9466 from 2021-03-29).
+
+| placement | flags |
+|---|---|
+| CPU only (**default**) | `--device none --no-mmproj-offload` |
+| all on iGPU | `-Device Vulkan0 -GpuLayers 99 -MmprojDevice Vulkan0` → `--device Vulkan0 -ngl 99 --mmproj-device Vulkan0` |
+| LM on iGPU, vision on CPU | `-Device Vulkan0 -GpuLayers 99` → `--device Vulkan0 -ngl 99 --no-mmproj-offload` |
+| vision on iGPU, LM on CPU | `-MmprojDevice Vulkan0` → `--device none --mmproj-device Vulkan0` |
 
 - Start-up (process start → `/health` 200, model + mmproj loaded): **16.5–20.7 s** (three starts).
 - The native server runs as a detached, hidden process (no inherited console handles); stop it with `-Action stop`.
 - `-c 4096`: one image (measured ≈1.8k prompt tokens incl. text for 1024×768) + the longest prompt + `max_tokens`.
 - `-t 4`: the physical cores of the i5-1135G7. `-np 1`: a single slot (the default `-1` = auto would split the context).
 - Bound to `127.0.0.1` only (no LAN exposure). Logs: `logs/llama_server.log`; state (PID): `logs/llama_server.state.json`.
-- `scripts/serve_llama.sh` is the same for Git Bash / Linux / Kaggle (env overrides, `DEVICE="" NGL=all` for a GPU).
+- `scripts/serve_llama.sh` is the same for Git Bash / Linux (env overrides, `DEVICE="" NGL=all` for a GPU). Kaggle uses
+  `scripts/kaggle/kaggle_run.py` (§7).
 
 ## 4. Client and request parameters
 
@@ -126,6 +139,39 @@ very variable under the memory pressure) and took 0.2–11.6 s per call. The war
 
 **Peak RAM.** `llama-server` process peak working set **1,888 MB** (1.37–1.60 GB steady); the client side is negligible.
 
+**CPU re-measurement, second session (15:45–16:08, default config, 3 synthetic images × 3 conditions).**
+The machine was *not* idle. Another project's Python jobs used ~1.7 logical cores, `llama-server` got only
+~2.1 cores, and ~1.4 GB RAM was free. The Claude pilot runner was not running. Outputs were **identical (9/9)**
+to the first CPU run, so the CPU setup is deterministic with seed 42.
+
+| condition | n | mean s | median | min–max | prefill s | gen s |
+|---|---|---|---|---|---|---|
+| C1_plain | 3 | 135.6 | 141.2 | 123.0–142.6 | 134.9 | 0.5 |
+| C2_abstain | 3 | 126.6 | 131.0 | 114.4–134.5 | 122.6 | 3.8 |
+| C3_guide | 3 | 135.4 | 134.7 | 130.4–141.2 | 129.1 | 6.1 |
+
+The planned 10 real pilot items × 3 conditions were **not measured**. Claude Code stopped the
+background job for critically low system memory (2.8 GB free) before the first real record was written.
+Peak `llama-server` working set this session: 1,986 MB. To resume when the machine is quiet:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1
+uv run python scripts/time_local.py --split data/splits/pilot.json --n 10 --warmup 1 --out logs/time_local_real_cpu_b.jsonl
+```
+
+**Intel iGPU (Vulkan): prepared, not yet measured** (same memory constraint; a GPU run keeps a second copy
+of the weights in shared RAM). Placements to screen (warm-up + 3 synthetic images, C1), then the best
+one on the same 10 real items × 3 conditions. Output equivalence is checked on synthetic images against the
+CPU reference (`logs/time_local_synthetic_cpu_b.jsonl`):
+```powershell
+# one placement at a time; stop the previous server first
+powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Action stop
+powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -MmprojDevice Vulkan0                                # vision on iGPU
+#   ... -Device Vulkan0 -GpuLayers 99 -MmprojDevice Vulkan0   (all on iGPU)
+#   ... -Device Vulkan0 -GpuLayers 99                         (LM on iGPU, vision on CPU)
+uv run python scripts/time_local.py --synthetic --conditions C1_plain --warmup 1 --out logs/time_local_screen_<placement>.jsonl
+```
+Keep CPU as the default unless an iGPU placement is both faster *and* output-equivalent.
+
 **Projection (default config, measured under load).** Mean ≈ 128–142 s per call. For the full design:
 
 | items × 3 conditions | calls | projected wall time | 6 h threshold |
@@ -179,3 +225,26 @@ uv run python scripts/time_local.py --split data/splits/pilot.json --n 20   # re
 uv run python -m pytest tests/test_llama_local.py -q                 # live test runs only if the server is up
 powershell -ExecutionPolicy Bypass -File scripts\serve_llama.ps1 -Action stop
 ```
+
+## 7. Kaggle GPU route (prepared, not run)
+
+Step-by-step guide: [`scripts/kaggle/README.md`](../scripts/kaggle/README.md). Summary:
+- The notebook clones the public repo at a **pinned commit**. Then `scripts/kaggle/kaggle_run.py setup`
+  pins Pillow to the `uv.lock` version (13.0.0), installs llama.cpp **b13171** with CUDA, downloads the GGUF
+  at the pinned revision and checks its sha256, and fetches VizWiz `val.zip` + annotations from the
+  **official** vizwiz.cs.colorado.edu URLs inside Kaggle (Track A's `download_data.py`; nothing of ours
+  is uploaded). The CUDA install tries the official prebuilt `ubuntu-cuda-12.8` binary, accepted only if
+  it sees `CUDA0`. Otherwise it builds `llama-server` from source for the GPU's arch (T4 = 75), which
+  takes an estimated ~10–30 min (not measured).
+- `run` starts `llama-server -ngl 99` (all layers + projector on one GPU) and calls **the same**
+  `python -m src.runner --models lfm2.5-vl-1.6b --confirm`. So preprocessing (`src/images.prepare`),
+  prompts, client sampling and cache records are byte-for-byte the local code path. It stops cleanly
+  before `--max-hours` and resumes from the cache (`--resume-from` = previous output attached as input).
+- `time` runs `scripts/time_local.py` on the GPU for a projection before spending the quota. `package`
+  writes `lfm_cache_<stamp>.zip` (cache JSONL + `manifest.json`: commit, llama.cpp build, GPU, weight
+  sha256, Pillow/preprocessing settings, sha256 of 20 preprocessed inputs, per-condition counts/latency).
+- Locally, `scripts/kaggle/merge_cache.py <zip> --split eval.json [--dry-run]` validates every record
+  against `src/cache.py`, checks the manifest (weights, preprocessed-input hashes vs local files) and
+  appends only successes for keys not already cached. It never overwrites and never prints outputs.
+- Images, weights and binaries stay in `/tmp/aog` (not notebook output). The notebook and its output must
+  stay **private**.

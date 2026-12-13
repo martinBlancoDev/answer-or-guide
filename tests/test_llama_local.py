@@ -329,3 +329,86 @@ def test_integration_live_server(tmp_path: Path) -> None:
     assert res.text.strip()
     assert res.input_tokens > 0 and res.output_tokens > 0
     assert res.cost_usd == 0.0
+
+
+# --------------------------------------------------------------------------- Kaggle merge (scripts/kaggle)
+def _load_merge_module():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "kaggle" / "merge_cache.py"
+    spec = importlib.util.spec_from_file_location("merge_cache", path)
+    mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    assert spec is not None and spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _kaggle_zip(tmp_path: Path, records: list[dict[str, Any]]) -> Path:
+    import zipfile
+
+    z = tmp_path / "lfm_cache_test.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        by_cond: dict[str, list[str]] = {}
+        for r in records:
+            by_cond.setdefault(r.get("condition", "C1_plain"), []).append(json.dumps(r))
+        for cond, lines in by_cond.items():
+            zf.writestr(f"cache/lfm2.5-vl-1.6b/{cond}.jsonl", "\n".join(lines) + "\n")
+    return z
+
+
+def test_merge_cache_validates_and_never_overwrites(tmp_path: Path) -> None:
+    from src.cache import ResponseCache, make_record
+
+    mc = _load_merge_module()
+    mk = lambda qid, **kw: make_record(model="lfm2.5-vl-1.6b", condition="C1_plain", prompt_version="v0",  # noqa: E731
+                                       effort=None, question_id=qid, text="t", input_tokens=10, output_tokens=2,
+                                       latency_ms=1000.0, **kw)
+    good, already, failed = mk("VizWiz_val_00000001"), mk("VizWiz_val_00000002"), mk("VizWiz_val_00000003", error="boom")
+    wrong_model = dict(mk("VizWiz_val_00000004"), model="other")
+    bad_key = dict(mk("VizWiz_val_00000005"), key="tampered")
+    cache = ResponseCache(tmp_path / "cache")
+    cache.put(dict(already, text="local answer"))
+    src = _kaggle_zip(tmp_path, [good, already, failed, wrong_model, bad_key])
+
+    dry = mc.merge(src, cache=cache, dry_run=True)
+    assert dry["merged"] == 1 and dry["invalid"] == 2
+    assert not cache.has_success("lfm2.5-vl-1.6b", "C1_plain", "v0", None, "VizWiz_val_00000001")
+
+    stats = mc.merge(src, cache=cache)
+    assert stats["merged"] == 1
+    assert stats["skipped_already_cached"] == 1
+    assert stats["skipped_error_records"] == 1
+    assert stats["invalid"] == 2
+    assert cache.has_success("lfm2.5-vl-1.6b", "C1_plain", "v0", None, "VizWiz_val_00000001")
+    # the pre-existing local answer is untouched
+    assert cache.get("lfm2.5-vl-1.6b", "C1_plain", "v0", None, "VizWiz_val_00000002")["text"] == "local answer"
+    # idempotent: a second merge adds nothing
+    assert mc.merge(src, cache=ResponseCache(tmp_path / "cache"))["merged"] == 0
+
+
+def test_merge_cache_rejects_ids_outside_split(tmp_path: Path) -> None:
+    from src.cache import ResponseCache, make_record
+
+    mc = _load_merge_module()
+    rec = make_record(model="lfm2.5-vl-1.6b", condition="C3_guide", prompt_version="v0", effort=None,
+                      question_id="VizWiz_val_00000009", text="{}")
+    src = _kaggle_zip(tmp_path, [rec])
+    stats = mc.merge(src, cache=ResponseCache(tmp_path / "c"), split_ids={"VizWiz_val_00000001"})
+    assert stats["invalid"] == 1 and stats["merged"] == 0
+
+
+def test_merge_cache_reads_kaggle_output_dir_and_skips_logs(tmp_path: Path) -> None:
+    from src.cache import ResponseCache, make_record
+
+    mc = _load_merge_module()
+    out = tmp_path / "kaggle_output"
+    cache_file = out / "answer-or-guide" / "results" / "cache" / "lfm2.5-vl-1.6b" / "C2_abstain.jsonl"
+    cache_file.parent.mkdir(parents=True)
+    rec = make_record(model="lfm2.5-vl-1.6b", condition="C2_abstain", prompt_version="v0", effort=None,
+                      question_id="VizWiz_val_00000007", text="{}")
+    cache_file.write_text(json.dumps(rec) + "\n", encoding="utf-8")
+    log_file = out / "answer-or-guide" / "logs" / "time_local_kaggle.jsonl"
+    log_file.parent.mkdir(parents=True)
+    log_file.write_text(json.dumps({"question_id": "x", "latency_ms": 1}) + "\n", encoding="utf-8")
+    stats = mc.merge(out, cache=ResponseCache(tmp_path / "c"))
+    assert stats["merged"] == 1 and stats["invalid"] == 0

@@ -126,6 +126,46 @@ the blocked DLL). Diagnosis steps: exit code → event log → which file → si
 (`Get-AuthenticodeSignature`). Changing a security setting is the machine owner's decision, not the
 script's. Alternatives are a signed runtime, a container (Docker image), or a cloud notebook.
 
+
+## 8. Integrated GPUs, Vulkan and "where does each part run?"
+Most laptops have an **integrated GPU (iGPU)**. Here it is the Intel Iris Xe: 80 small compute units that share
+the system RAM with the CPU (no separate video memory). llama.cpp can use it through **Vulkan**, a
+cross-vendor GPU API (Windows/Linux, Intel/AMD/NVIDIA). The winget package is the Vulkan build, and
+`llama-server --list-devices` shows it as `Vulkan0`.
+
+A VLM has two parts that can be placed independently:
+- `--device Vulkan0 -ngl 99` puts the **language model's layers** on the GPU (`-ngl` = number of layers;
+  99 means "all").
+- `--mmproj-device Vulkan0` puts the **vision encoder + projector** on the GPU. `--no-mmproj-offload` keeps
+  it on the CPU.
+
+Because image encoding dominated our CPU time (§6), the placement of the vision encoder matters most. Two
+cautions: (1) different hardware computes floating-point results in a different order, so outputs can
+change slightly even with the same seed. Always compare outputs, not just speed. (2) Old GPU drivers can
+have bugs that produce garbage silently.
+
+## 9. CUDA builds, GPU architectures and PTX (for the Kaggle route)
+NVIDIA GPUs have a **compute capability** (T4 = 7.5, P100 = 6.0). A CUDA program contains either real
+machine code for specific architectures (`sm_75`, "SASS") or a portable intermediate code (**PTX**) that
+the driver **JIT-compiles** at first use. The official llama.cpp Linux CUDA binary (b13171) ships real code
+for newer GPUs and only PTX for a T4. PTX from CUDA 12.8 needs a recent enough driver, and the binary was
+built on a newer Ubuntu (glibc). Hence the Kaggle script's fallback: build `llama-server` from source with
+`-DCMAKE_CUDA_ARCHITECTURES=75` (just the GPU you have, which keeps the build shorter).
+
+## 10. Reproducibility across machines, and safe merging of results
+Running one arm of an experiment on another machine (Kaggle) is fine *if the inputs and code are provably
+the same*:
+- **Pin everything**: the repo commit, the llama.cpp tag, the GGUF revision + sha256, the sampling
+  parameters, and even the **Pillow version**. JPEG encoding is library code, so a different Pillow can produce
+  different bytes for the "same" preprocessing.
+- **Prove it**: the Kaggle manifest stores the sha256 of 20 preprocessed inputs. Locally the merge
+  recomputes them. Hashes reveal nothing about the private image, but differ if a single byte differs.
+- **Merge idempotently**: a record's key (`model|condition|prompt_version|effort|question_id`) identifies
+  it. The merge validates the schema, never overwrites an existing answer, and adds nothing the second
+  time. That makes it safe to re-run after a partial download.
+- **Privacy**: download the public dataset inside the cloud notebook from the official source instead of
+  uploading your copy. Keep raw images out of the saved outputs, and keep model outputs private.
+
 ---
 
 ## Interview questions & answers
@@ -162,3 +202,12 @@ A: It is a server that accepts the same JSON request/response schema as OpenAI's
 endpoint: `messages` with roles, multimodal content parts, `max_tokens`, `temperature`, and a `usage`
 block. llama.cpp implements it, so our client is ~200 lines of plain HTTP. The same code would work
 with vLLM or another local server, which makes swapping runtimes, or moving to a cloud GPU, cheap.
+
+**Q6. Part of your experiment runs on a free cloud GPU (Kaggle) and part on your laptop. How do you make sure the results are comparable?**
+A: Treat the cloud run as the same pipeline on different hardware. Clone the code at a pinned commit and run
+the same runner, prompts and client. Download the public dataset inside the notebook from the official
+source, so private copies are never uploaded. Pin the model revision + sha256 and the inference-engine
+version, and even the image library version, because JPEG bytes depend on it. Record a manifest (commit, GPU,
+build, sha256 of a sample of the preprocessed inputs), validate every result record against the cache
+schema before merging, and merge idempotently without overwriting. Report that a different backend
+(CUDA vs CPU) can change outputs slightly, and quantify it on a small overlap set.
