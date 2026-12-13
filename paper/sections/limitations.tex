@@ -1,0 +1,31 @@
+\section{Limitations and Ethics}
+\label{sec:limitations}
+
+\paragraph{No user study.} All judgments are offline metrics. We do not know whether blind users understand the
+guidance, whether following it yields an answerable photo, or how they weigh an abstention against a possibly wrong
+answer.
+
+\paragraph{Crowd labels as a proxy.} Gold labels come from sighted crowd workers. Answerability is contested on many items
+(\NBorderline{} ``answerable'' items have ``unanswerable'' as their most frequent answer); a flaw is present when only
+\PresentVotes{} of \NRaters{} workers chose it, and obstruction and ``other'' have few positives. Guidance F1 measures
+agreement with these labels, not usefulness.
+
+\paragraph{Scope.} English questions only; one proprietary model family whose tiers we order by price; one sample per
+item; one prompt wording per condition, developed on a small pilot with these models; one effort setting besides the
+ablation. Hosted models can change; we log model identifiers and dates. The official metric under-credits verbose
+answers and the lenient one can over-credit them; neither measures how useful a spoken answer is.
+
+\paragraph{Privacy and data.} The photos may contain private information. We show no dataset images (our one example
+is synthetic), do not release model outputs, which can transcribe private text, and publish only question IDs and
+aggregate results. Images were sent to a commercial API under the provider's data-retention terms. VizWiz-VQA is
+licensed CC~BY~4.0; we found no license statement for the VizWiz-QualityIssues annotations [VERIFY] and redistribute
+none of them. LFM2.5-VL-1.6B is used under its LFM Open License for non-commercial research.
+
+\section{Future Work}
+\label{sec:future}
+The next step is a study with blind users, for example in collaboration with an organization such as the Unión Nacional
+de Ciegos del Uruguay [VERIFY: no contact made yet], to test whether short retake instructions lead to answerable photos.
+That community is Spanish-speaking, so the evaluation and the guidance (the router's templates are already drafted in
+Spanish) should be extended to Spanish. Finally, guidance while aiming is faster than after the fact: real-time video
+guidance~\cite{jayant2011supporting,vazquez2014assisted,rahman2025customsight} with a small on-device model, combined
+with the abstention behaviour measured here, is the natural extension.

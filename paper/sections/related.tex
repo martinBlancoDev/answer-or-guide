@@ -1,0 +1,41 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{VizWiz and image quality.}
+VizWiz began as an app in which blind users sent a photo and a spoken question to crowd
+workers~\cite{bigham2010vizwiz}. VizWiz-VQA turned these questions into a benchmark with ten crowd answers per question
+and an ``unanswerable'' label~\cite{gurari2018vizwiz}, scored with the VQA accuracy metric~\cite{antol2015vqa}.
+VizWiz-QualityIssues labels the same images for recognizability and six flaws, and ties unanswerability to
+unrecognizable images and to content outside the frame~\cite{chiu2020qualityissues}. Mandal et al.\ predict technical
+distortions in such photos to give actionable feedback~\cite{mandal2023helping}, and VizWiz-Priv shows that the photos
+often contain private information~\cite{gurari2019vizwizpriv}. VLM captioning accuracy drops sharply on product photos
+with quality issues, and BLV users want to be told how to fix a bad photo~\cite{garg2026trained}.
+
+\paragraph{Abstention and hallucination.}
+Reliable VQA prefers abstaining to answering incorrectly and penalizes wrong answers more than
+abstentions~\cite{whitehead2022reliable}. A short ``Unanswerable'' instruction sharply raises abstention of a VLM on
+unanswerable VizWiz questions~\cite{liu2024llava15}, and benchmarks test whether models withhold answers when none is
+possible~\cite{miyai2025upd}. VizWiz-LF found that long-form VLM answers often hallucinate on unanswerable questions and
+that an abstention prompt also causes over-abstention~\cite{huh2024vizwizlf}. Object-hallucination
+benchmarks~\cite{li2023pope,rohrbach2018chair} measure mentions of absent objects; our hallucination rate is instead a
+confident answer to a question the crowd judged unanswerable. Q-Bench shows that VLMs perceive low-level quality
+attributes only imprecisely~\cite{wu2024qbench}, which matters for telling blur from darkness or framing.
+
+\paragraph{Assistive VQA apps.}
+Be My AI and Seeing AI are widely used~\cite{bemyeyes2026bemyai,microsoft2026seeingai,garg2026trained}; Be My AI's users
+report hallucinations and misread intent~\cite{xie2025beyond}. Privacy concerns about camera-based
+assistance~\cite{akter2020uncomfortable} motivate on-device models; a small VLM for low-vision users already runs offline
+on a phone, for navigation and scene description rather than unanswerable questions~\cite{choudhary2026smolvlblv}.
+
+\paragraph{Camera-aiming and retake guidance.}
+Early systems gave blind photographers audio feedback while aiming~\cite{jayant2011supporting}, and spoken directions were
+preferred over tones~\cite{vazquez2014assisted}; teachable object recognizers showed flaw descriptors such as ``hand in
+frame''~\cite{hong2022blind}, and LLM-based systems give task-aware framing guidance~\cite{rahman2025customsight}. PINF
+asks for a retake when classifiers trained on VizWiz-QualityIssues detect flaws, before captioning~\cite{ohata2022pinf};
+it is the closest precedent to our router. Closest to our Guide condition, Liu et al.\ benchmark whether VLMs can say
+how to move the camera when an image is insufficient for a VizWiz question~\cite{liu2024rightthisway}, and VIAssist
+fine-tunes an MLLM to give free-text retake actions~\cite{yang2024viassist}. A concurrent, non-peer-reviewed course
+project combines a frozen-CLIP flaw head with small VLMs to answer or request a retake on
+VizWiz~\cite{garg2026answerorretake}. We do not claim to be the first to generate retake guidance or to gate a model
+with a flaw classifier; we add a joint evaluation of answering, abstaining and guiding, score guidance against crowd
+flaw labels for all flaw types, and compare a model ladder by cost.

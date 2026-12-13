@@ -1,3 +1,102 @@
+# Interview cheat sheet: Answer or Guide? (Sprint 5)
+
+> One page to read before an interview. The numbers in "Key numbers" are written by `scripts/paper_numbers.py`
+> from `results/tables/` (never by hand); everything else points to the paper (`paper/main.pdf`) or to a table.
+> The beginner-friendly notes per work track follow below the line.
+
+**30-second pitch.** Blind people photograph things they cannot see, so many photos are blurred, badly framed or dark
+and the question cannot be answered. I tested whether vision–language assistants should *answer*, *abstain* or
+*guide the user to retake the photo*, on real VizWiz questions, across four tiers of one model family. A plain prompt
+makes every model answer many unanswerable questions; asking it to abstain or guide cuts that sharply, sometimes at a
+cost in accuracy. Its retake advice matches crowd-labelled flaws for blur and framing but not for rare flaws. Exact-match
+scoring makes the smallest model look best, and a lenient metric reverses that. A cheap router and an on-device model
+are still pending.
+
+## Key numbers (auto-generated)
+<!-- BEGIN AUTO: cheatsheet -->
+| | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | Fable 5.2 |
+|---|---|---|---|---|
+| Hallucination, C1 Plain | 66.9% | 66.1% | 50.9% | 47.6% |
+| Hallucination, C3 Guide | 27.2% | 16.0% | 29.1% | 17.0% |
+| Answerable acc. (official), C1 | 47.1% | 43.9% | 44.7% | 39.9% |
+| Answerable acc. (lenient), C1 | 58.7% | 63.7% | 64.5% | 65.1% |
+| Answerable acc. (official), C3 | 45.2% | 37.1% | 32.6% | 39.7% |
+| Abstention F1, C3 | 75.6% | 77.0% | 74.5% | 78.0% |
+| Guidance micro-F1, C3 | 70.5% | 70.2% | 69.1% | 73.3% |
+| Assistance score, C3 | 0.44 | 0.45 | 0.34 | 0.46 |
+| USD per 1k queries, C3 | 0.13 | 1.92 | 4.09 | 7.59 |
+
+- Eval set: 1,500 items (1,019 answerable, 481 unanswerable); 1,000 bootstrap resamples, seed 42; McNemar + Holm over a family of 42 tests.
+- Significant C1→C3 accuracy drop (Holm): Sonnet 5.5 and Opus 5.5.
+- RQ5 (Sonnet 5.5, n=200): hallucination 23.4% → 25.0% (Δ +1.6 pp, CI [-3.3, +7.4]); thinking tokens/query 0 → 32.
+- Pilot (prompts v0 → v1, 50 items, 12 cells): mean official answerable accuracy 26.6% → 33.2%.
+- Official metric port checked against the official VizWiz code on 219,934 cases (0 mismatches). Total API spend $59.47 (cap $120).
+- Pending: C4 router (RQ4) and the on-device LFM2.5-VL-1.6B.
+<!-- END AUTO: cheatsheet -->
+
+Where to look: main results `results/tables/main_table.md`; paired tests `paired_tests.md`; guidance per flaw
+`guidance_per_class.md`; RQ5 `rq5_effort.md` and `rq5_diffs.md`; cost `cost_latency.md`; claim checks
+`paper/generated/claims.txt`.
+
+## Key definitions
+- **Official VizWiz/VQA accuracy:** an answer scores `min(#crowd workers who gave exactly that answer / 3, 1)`,
+  averaged over the 10 leave-one-out subsets of the 10 crowd answers, after the official normalization. An abstention
+  scores 0. Our code matches the official evaluation script on every test case we tried.
+- **Lenient accuracy (secondary):** also credits an answer that contains, or is contained in, a crowd answer given by at
+  least 2 workers (yes/no and numbers must match exactly; negation guard). It exists because exact match gives
+  "tomato basil pasta sauce" zero credit when the crowd said "pasta sauce" (synthetic example).
+- **Hallucination rate:** share of gold-unanswerable questions the model answered anyway (= 1 − abstention recall).
+  This is *not* object hallucination (POPE/CHAIR).
+- **Abstention precision / recall / F1:** positive class = gold-unanswerable; "predicted positive" = the model abstained.
+- **Present flaw:** a VizWiz-QualityIssues flaw chosen by at least 2 of the 5 crowd workers (the dataset's own rule).
+- **Guidance micro/macro-F1:** predicted flaw categories (listed flaws + categories implied by the retake actions;
+  all `MOVE_*` count as framing) vs. present crowd flaws over 7 categories. Micro pools all decisions (dominated by blur
+  and framing); macro averages categories (dominated by rare, noisy ones).
+- **Assistance score:** per item, official accuracy for an answer, +1 for a correctly guided abstention, +0.5 for an
+  unguided one, −1 for a hallucination; re-computed over a grid of weights (sensitivity analysis).
+- **C1 Plain / C2 Abstain / C3 Guide / C4 Router:** answer only / answer or abstain / answer or abstain with flaws and
+  1–2 retake actions / probe on frozen image embeddings decides "guide" without a VLM call, else the C1 answer.
+- **Bootstrap CI:** resample items with replacement many times, recompute the metric, take the 2.5th and 97.5th
+  percentiles. **McNemar:** paired test that only looks at items where the two systems disagree. **Holm:**
+  step-down correction that keeps the chance of any false positive across the whole family of tests at 5%.
+
+## The 10 most likely interview questions
+1. **What is new here, given that retake guidance already exists?** Retake guidance (Liu et al., NeurIPS 2024;
+   VIAssist) and flaw classifiers that ask for a retake (PINF) are not new, and I say so. New is the *joint* evaluation:
+   answering, abstaining and guiding on the same real items with the same metrics; guidance scored against independent
+   crowd flaw labels for all six flaw types; and a same-family model ladder with cost and an effort ablation.
+2. **What is the main finding?** The prompt matters more than the model tier: every model told to abstain or guide
+   hallucinated less than any model told only to answer (see the hallucination rows above). The price is
+   over-abstention or format changes for some models, so the accuracy cost is model-specific.
+3. **Why is the smallest model the most accurate?** Because the official metric is exact match. Larger models give
+   more correct-but-wordier answers; under the lenient metric the ranking reverses. I keep the official metric primary,
+   report both, and say that conclusions about "which model is best" depend on this choice.
+4. **How do you know the differences are real?** Every metric has a 95% bootstrap CI over items; paired differences
+   use McNemar tests on the same items, Holm-corrected over the whole family of comparisons (see `paired_tests.md`).
+   I report non-significant results too (e.g. RQ5).
+5. **Why did the Guide prompt hurt accuracy for Sonnet and Opus but not for Haiku and Fable?** Two mechanisms. Sonnet
+   abstained on many answerable questions (coverage dropped) but stayed accurate when it answered. Opus kept most of
+   its coverage, but its answers more often failed exact matching while its lenient accuracy barely changed.
+6. **How do you score guidance without free-text evaluation?** A controlled vocabulary: each retake action maps to a
+   flaw category, so a reply becomes a set of categories that I compare with the crowd's present flaws (F1). That is
+   also why the advice is short enough for a screen reader.
+7. **Does more reasoning reduce hallucination?** Not measurably in my ablation (Sonnet, effort low vs high, same
+   items): the CI of the difference includes 0. But at low effort the model used almost no thinking tokens and at high
+   only a few dozen, so the knob barely engaged; I do not claim "reasoning does not help".
+8. **What are the main limitations?** No user study; crowd labels as a proxy (answerability is contested on many items,
+   and "present" means only 2 of 5 workers); English only; one proprietary model family; one sample per item; the
+   router and the on-device model are still pending.
+9. **How did you handle privacy and ethics?** The photos come from blind users and can show private information. No
+   images are redistributed or shown in the paper (the one example is synthetic), model outputs stay in a git-ignored
+   cache, only question IDs are committed. I also discuss the critique that guidance shifts the work of taking good
+   photos onto blind users: guidance is a fallback, not a substitute for robust models.
+10. **How do you make sure the paper matches the data?** `make_results.py` regenerates every table and figure from the
+    cache; `paper_numbers.py` turns them into LaTeX macros, table bodies, this cheat sheet's numbers and the README
+    TL;DR, and checks every qualitative claim in the paper (a failed check shows a red box on page 1). No number is
+    typed by hand. Paid calls are cached ("never pay twice"), logged in `results/spend.csv` and capped by `MAX_USD`.
+
+---
+
 # LEARNING
 
 Beginner-friendly explanations of every concept used in this project, sprint by sprint, plus interview questions and answers.

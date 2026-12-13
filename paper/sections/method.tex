@@ -1,0 +1,107 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Data and splits}
+We use the \NPool{} VizWiz-VQA validation questions~\cite{gurari2018vizwiz}, all of which also have
+VizWiz-QualityIssues labels~\cite{chiu2020qualityissues}. Each question has ten crowd answers and the dataset's
+\emph{answerable} flag, which we use as the gold label; \NRaters{} crowd workers marked each image for recognizability and
+flaws. Following the dataset's own rule, a flaw counts as \emph{present} when at least \PresentVotes{} of the
+\NRaters{} workers chose it; an image can have several flaws. We drew a deterministic evaluation split of \NSplitEval{}
+items (\NAns{} answerable, \NUnans{} unanswerable), stratified by answerability and by whether any flaw is present.
+A disjoint development split of \NSplitDev{} items is reserved for tuning the router, and a \NSplitPilot{}-item pilot
+drawn from it was used to develop the prompts, so prompt design never saw evaluation items. The effort ablation (RQ5)
+uses a \NSplitAblation{}-item stratified subset of the evaluation split. Only question IDs are stored in the repository.
+
+\subsection{Conditions and controlled vocabulary}
+\textbf{\Cone} asks for a single word or phrase. \textbf{\Ctwo} also allows the model to say that the question cannot
+be answered from the photo, in a JSON reply with fields for the answer, an abstain flag and a confidence.
+\textbf{\Cthree} adds the seven flaw codes, each with a one-line definition, and the retake actions of
+Table~\ref{tab:vocab}. When it cannot answer, the model must list every flaw it sees and give one or two actions.
+\textbf{\Cfour} is the router described in Section~\ref{sec:router}. All prompts share one context sentence (``A blind
+person took this photo and asked a question about it''), are identical for every model, and sit in the user turn.
+Abstentions under \Cone{} are detected with a documented phrase list; \Ctwo{} and \Cthree{} replies are parsed as JSON
+with a repair step.
+
+\begin{table}[t]
+\caption{Controlled retake vocabulary. Guidance is scored at the level of the flaw category, so the six directional
+framing actions all count as FRM.}
+\label{tab:vocab}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Flaw (crowd code) & Retake action(s) & Meaning \\
+\midrule
+Blur (BLR) & \act{HOLD\_STEADY} & hold the camera still \\
+Framing (FRM) & \act{MOVE\_BACK}, \act{MOVE\_CLOSER}, & move the camera \\
+ & \act{MOVE\_LEFT/RIGHT/UP/DOWN} & in that direction \\
+Obstruction (OBS) & \act{REMOVE\_OBSTRUCTION} & move the finger away \\
+Too dark (DRK) & \act{MORE\_LIGHT} & add light \\
+Too bright (BRT) & \act{REDUCE\_GLARE} & avoid glare \\
+Rotation (ROT) & \act{ROTATE\_CAMERA} & turn it upright \\
+Other (OTH) & \act{OTHER} & another action \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Pilot and prompt revision.}
+On the \PilotN{}-item pilot, the first prompt version often produced correct answers with extra words that exact
+matching scores as wrong (synthetic example: crowd ``pasta sauce'', model ``tomato basil pasta sauce''). The frozen
+version (\PromptVersion) uses the standard ``single word or phrase'' wording plus a ``no descriptions'' rule; nothing
+else changed. Averaged over the \PilotCells{} model--condition cells, official answerable accuracy rose from
+\PilotAccVZero\% to \PilotAccVOne\%; with \PilotNUnans{} unanswerable items the pilot cannot detect changes in
+hallucination (\PilotHalluVZero\% to \PilotHalluVOne\%).
+
+\subsection{Models and inference}
+We query four tiers of one family through the vendor API: Claude Haiku~5.5, Sonnet~5.5, Opus~5.5 and
+Fable~5.2~\cite{anthropic2026models}. Parameter counts are not public, so we order the tiers by price and treat this
+order as a proxy for size. All four run with reasoning effort ``\MainEffort'' and the model-chosen (adaptive) thinking
+mode, which we send explicitly so that effort is the only setting we vary; the output cap is \MaxTokensLow{} tokens.
+These models do not accept a temperature setting, so each item gets one sample with default decoding, and we do not
+enable server-side fallbacks to other models. Every model receives the same image file: the original photo downscaled to at most
+\MaxLongEdge{}\,px on the long edge (JPEG quality \JpegQuality), with the EXIF orientation tag ignored, because the
+crowd judged rotation on the stored pixels. Main runs use the batch API, so costs are batch prices from the logged
+token counts; latency comes from synchronous pilot calls (\LatNAll{} per model and condition). Parse failures, refusals
+and truncations were at most \MaxParseFail\%, \MaxRefusal\% and \MaxTrunc\% of responses in every model--condition
+cell. As a cross-family, phone-sized model we add LFM2.5-VL-1.6B~\cite{liquidai2026lfm25vl,amini2025lfm2} as a 4-bit
+quantized model served locally by llama.cpp~\cite{ggml2026llamacpp}, with the same prompts and inputs; its results are
+pending (Section~\ref{sec:pending}).
+
+\subsection{Quality-flaw router (\Cfour)}
+\label{sec:router}
+The router is meant to save VLM calls on photos that are clearly unusable. A frozen SigLIP
+ViT-B/16 image encoder~\cite{zhai2023siglip} (\ProbeImageSize\,px input, whole frame kept) produces a \ProbeDim-dimensional embedding. A linear probe~\cite{alain2017probes,radford2021clip} (one
+logistic regression per label, regularization chosen by \ProbeCVFolds-fold cross-validation) predicts
+\emph{unrecognizable} and the six actionable flaws. It is trained on QualityIssues images with all evaluation and
+development images removed. If $P(\text{unrecognizable}) \geq \tau$, the router returns template guidance for the one
+or two most confident flaws without calling a VLM; otherwise it returns the model's \Cone{} answer. Per model, $\tau$
+is tuned on the development split to maximize abstention F1, subject to losing at most \RouterMaxAccDropPts{}
+points of answerable accuracy relative to \Cone. Because \Cfour{} reuses cached \Cone{} outputs, its cost is the cost
+of the answer-routed calls only. This design is close to PINF~\cite{ohata2022pinf}; it differs in using frozen
+embeddings, in gating a VQA model rather than a captioner, and in being scored on accuracy, hallucination and cost.
+
+\subsection{Metrics}
+\textbf{Answerable accuracy} is the official VizWiz/VQA accuracy~\cite{antol2015vqa}, $\min(\#\text{matching crowd
+answers}/3, 1)$ averaged over the ten leave-one-out annotator subsets after the official answer normalization, averaged
+over gold-answerable items; an abstention scores 0. We checked our implementation against the official VizWiz
+evaluation code on \MetricVerifyN{} test cases, with \MetricVerifyMismatch{} mismatches. Because exact
+matching gives no credit to correct but wordier answers, a secondary \textbf{lenient accuracy} also counts an answer
+that contains (as whole tokens), or is contained in, a crowd answer given by at least two annotators; yes/no and
+numeric answers must match exactly, and a negation guard blocks matches such as ``not expired'' for ``expired''. \textbf{Abstention} precision, recall and F1
+treat gold-unanswerable items as the positive class. The \textbf{hallucination rate} is the share of gold-unanswerable
+items that the model answered ($=1-$ abstention recall). \textbf{Guidance F1} compares the predicted flaw categories
+(listed flaws plus the categories implied by the actions) with the crowd's present flaws over the seven categories,
+micro- and macro-averaged, on the items where \Cthree{} abstained and, as a fixed item set, on all gold-unanswerable
+items (answering = no guidance). The
+secondary \textbf{assistance score} averages, per item: the official accuracy for an answer to an answerable question;
+$+1$ for an abstention on an unanswerable question with correct guidance (item-level F1 $\geq 0.5$); $+0.5$ for one
+without; $-1$ for a hallucination; 0 otherwise. In the spirit of effective reliability~\cite{whitehead2022reliable}, it
+penalizes wrong answers more than abstentions. We recompute it over \AssistNCombos{} weight combinations (guided
+abstention \AssistGridGoodGuid; unguided abstention \AssistGridNoGoodGuid; hallucination \AssistGridHallu).
+
+\subsection{Statistics}
+All intervals are \BootConf\% percentile bootstrap confidence intervals over items (\NBoot{} resamples, seed \BootSeed)~\cite{efron1979bootstrap}.
+Paired comparisons use McNemar's test~\cite{mcnemar1947note} on two binary outcomes per item: the abstain decision (all
+items) and correctness, defined as official accuracy $\geq 0.5$ (answerable items). We compare the three prompts within
+each model and adjacent tiers within each prompt, and correct the family of \HolmFamily{} tests with Holm's
+procedure~\cite{holm1979simple}. The effort ablation forms its own family of \RQFiveFamily{} tests.

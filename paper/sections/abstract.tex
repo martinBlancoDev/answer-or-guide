@@ -1,0 +1,18 @@
+% Abstract. Numbers: generated/numbers.tex (scripts/paper_numbers.py). Do not type numbers here.
+\begin{abstract}
+Blind people increasingly ask vision--language model (VLM) assistants about photos they cannot check themselves.
+Many of these photos are blurred, badly framed, too dark or covered by a finger, so the question cannot be answered
+from them. We evaluate four tiers of one commercial VLM family on \NEval{} real questions from the VizWiz dataset
+(\NUnans{} of them unanswerable) under three prompts: \emph{answer}, \emph{answer or abstain}, and \emph{answer or
+abstain and explain how to retake the photo} with a controlled vocabulary of retake actions. We score the retake
+advice against independent crowd labels of image-quality flaws. Asked only to answer, the models still answered
+\HalluCOneMin--\HalluCOneMax\% of the unanswerable questions, and the larger tiers did so less often. The guide prompt
+cut this to \HalluCThreeMin--\HalluCThreeMax\%, but it lowered answerable accuracy significantly for
+\NSigCorrectCOneCThreeDown{} of the \NClaudeModels{} models. When the models abstained, their flaw diagnoses matched
+the crowd labels with micro-F1 of \GuidMicroCThreeMin--\GuidMicroCThreeMax\%; they recognized blur and framing well
+and obstructions poorly. Under the official exact-match accuracy the smallest model was the most accurate, but a
+lenient metric reverses this ranking: larger models more often give correct answers that are not verbatim crowd
+answers. A higher reasoning-effort setting did not reduce hallucination. A cheap image-quality router and an on-device
+1.6B-parameter model are still being evaluated and are marked as pending. We discuss when an assistant should answer
+and when it should guide, and the risk that guidance shifts the work of taking good photos onto blind users.
+\end{abstract}

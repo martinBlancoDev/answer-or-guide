@@ -1,0 +1,42 @@
+\section{Introduction}
+\label{sec:intro}
+
+Blind and low-vision (BLV) people have long used remote services to ask questions about photos: first with crowd
+workers~\cite{bigham2010vizwiz}, now with AI assistants such as Be My AI~\cite{bemyeyes2026bemyai} and Seeing
+AI~\cite{microsoft2026seeingai}. Because the photographer cannot see the result, many photos are blurred, badly framed,
+too dark or too bright, or partly covered by a finger. In VizWiz, collected from blind users, a large share of questions
+cannot be answered from the photo~\cite{gurari2018vizwiz}, and unanswerability is strongly linked to unrecognizable or
+incomplete images~\cite{chiu2020qualityissues}. A model that answers anyway produces a confident guess the user cannot
+verify: users of a deployed assistant name hallucination as a key limitation~\cite{xie2025beyond}, and long-form VLM
+answers to VizWiz questions often hallucinate on unanswerable ones~\cite{huh2024vizwizlf}. Saying ``I can't answer'' is
+safer but leaves the user stuck; BLV survey participants asked to be told how to fix the photo~\cite{garg2026trained}.
+
+This raises a design question for assistive apps: should the assistant \emph{answer}, \emph{abstain}, or \emph{guide}
+the user to retake the photo (``hold the phone steady'', ``move back'', ``move your finger'')? Guidance itself is not
+new. VLMs have been benchmarked on directional reframing guidance for VizWiz~\cite{liu2024rightthisway}, fine-tuned to
+produce retake actions~\cite{yang2024viassist}, and already volunteer retake suggestions in long-form
+answers~\cite{huh2024vizwizlf}; classifiers trained on VizWiz-QualityIssues have requested retakes before a downstream
+model runs~\cite{ohata2022pinf}. What is missing is an evaluation that puts the three behaviours side by side on the
+same real photos and asks what each costs: how much hallucination abstention and guidance remove, how much answerable
+accuracy they lose, and whether the guidance names the flaws humans see.
+
+We study this with four tiers of one commercial VLM family (Claude Haiku~5.5, Sonnet~5.5, Opus~5.5 and
+Fable~5.2~\cite{anthropic2026models}) on \NEval{} VizWiz questions with crowd-labelled quality flaws.
+\textbf{RQ1}: How often do the models answer unanswerable questions (hallucinate), and do larger models do so less?
+\textbf{RQ2}: Do \emph{Abstain} and \emph{Guide} prompts reduce hallucination without hurting answerable accuracy?
+\textbf{RQ3}: When a model guides, does its diagnosis match the crowd-labelled flaws?
+\textbf{RQ4}: Does a cheap image-quality router improve the trade-off between accuracy, abstention, guidance and cost?
+\textbf{RQ5}: Does more reasoning effort reduce hallucination?
+RQ4 and the on-device model of RQ1 are still running; we describe their design and mark their results as pending.
+Our contributions are:
+\begin{enumerate}
+\item \textbf{A joint evaluation of answering, abstaining and guiding} on the same real VizWiz items, with the official
+accuracy, abstention precision/recall/F1 and hallucination on gold-unanswerable items, along a same-family model ladder
+with per-query cost and a reasoning-effort ablation. Prior work evaluates abstention or guidance on its own.
+\item \textbf{Guidance scored against independent crowd flaw labels} for all six VizWiz-QualityIssues flaw types,
+enabled by a controlled vocabulary of retake actions. Prior VLM guidance work covers only framing
+directions~\cite{liu2024rightthisway} or uses text-similarity metrics~\cite{yang2024viassist}.
+\item \textbf{Evidence on how measurement choices change conclusions}: exact-match accuracy ranks the smallest model
+first, a lenient metric reverses the ranking, and the prompt changes hallucination more than model size or reasoning
+effort. Every number in the paper is generated from logged results, and its qualitative claims are re-checked by code.
+\end{enumerate}

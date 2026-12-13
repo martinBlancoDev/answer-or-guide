@@ -1,0 +1,162 @@
+\section{Results}
+\label{sec:results}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{tradeoff.pdf}
+\caption{Answerable accuracy (official metric) against abstention rate on all items (top) and against hallucination
+rate on gold-unanswerable items (bottom), per model and prompt; evaluation split, \NEval{} items per model. Error bars
+are \BootConf\% bootstrap CIs; grey points are the other models. Moving down-left in the bottom row trades accuracy for
+fewer hallucinations.}
+\Description{Eight scatter panels, one column per model (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2). Each panel shows
+three points, C1 Plain, C2 Abstain and C3 Guide, with answerable accuracy on the vertical axis and abstention rate (top
+row) or hallucination rate (bottom row) on the horizontal axis. For every model, C2 and C3 lie to the left of C1 in the
+bottom row, that is, they hallucinate less; for Sonnet and Opus, C3 also lies lower, that is, it is less accurate.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Main results on the evaluation split (\NEval{} items: \NAns{} answerable, \NUnans{} unanswerable). Accuracy
+on answerable items (abstention = wrong); Abst.: abstention rate, all items; hallucination: unanswerable items;
+guidance micro-F1: items where \Cthree{} abstained; brackets: \BootConf\% bootstrap CIs; Assist.: assistance score; USD/1k:
+cost per 1,000 queries (batch prices). Values in \% except Assist.\ and USD.}
+\label{tab:main}
+\small
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Answerable acc.} & & Abst. & & Guid. & & \\
+\cmidrule(lr){3-4}
+Model & Prompt & official & lenient & Abst. & F1 & Hallucination & $\mu$F1 & Assist. & USD/1k \\
+\midrule
+\tablebody{generated/tab_main.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{RQ1: Hallucination and accuracy along the model ladder}
+Under \Cone, the models answered between \HalluCOneMin\% and \HalluCOneMax\% of the \NUnans{} unanswerable questions
+(Table~\ref{tab:main}). Hallucination does not increase along the ladder (Haiku \HalluCOneHaiku\%
+\HalluCOneHaikuCI, Sonnet \HalluCOneSonnet\% \HalluCOneSonnetCI, Opus \HalluCOneOpus\% \HalluCOneOpusCI, Fable
+\HalluCOneFable\% \HalluCOneFableCI), but the decrease is a single step rather than a trend: the intervals overlap
+within the pairs Haiku/Sonnet and Opus/Fable, and the abstain decisions of adjacent tiers differ significantly only
+between Sonnet and Opus (McNemar with Holm correction, $p$~\PTSizeAbstCOneSonnetOpusP; Haiku/Sonnet $p$~=~\PTSizeAbstCOneHaikuSonnetP,
+Opus/Fable $p$~=~\PTSizeAbstCOneOpusFableP).
+
+Accuracy shows the opposite pattern. Under the official metric the smallest model is the most accurate on answerable
+questions (Haiku \AccCOneHaiku\%, Fable \AccCOneFable\%; Opus vs.\ Fable binary correctness
+\PTSizeCorrectCOneOpusFableDelta\pp, $p$~\PTSizeCorrectCOneOpusFableP). The lenient metric reverses the ranking (Haiku
+\LenCOneHaiku\%, Sonnet \LenCOneSonnet\%, Opus \LenCOneOpus\%, Fable \LenCOneFable\%). Answers that are leniently
+correct but score below 0.5 officially make up \ErrVerboseCOneHaikuPct\% of answerable items for Haiku and
+\ErrVerboseCOneFablePct\% for Fable. Two observations put these numbers in context. First, the crowd disagrees on many
+items: \NBorderline{} ``answerable'' items have ``unanswerable'' as their most frequent crowd
+answer, and without them \Cone{} accuracy rises to \ExclBorderAccCOneHaiku\%, \ExclBorderAccCOneSonnet\%,
+\ExclBorderAccCOneOpus\% and \ExclBorderAccCOneFable\% (Haiku to Fable). Second, questions that ask to read text
+(\QReadNAns{} answerable, \QReadNUnans{} unanswerable) are answered less accurately than other questions by every
+model (e.g., Fable \QReadAccCOneFable\% vs.\ \QNonReadAccCOneFable\%), yet hallucination on unanswerable reading
+questions is lower than on other unanswerable questions (e.g., Haiku \QReadHalluCOneHaiku\% vs.\
+\QNonReadHalluCOneHaiku\%). Illegible text may be easier for a model to notice than missing content; we have not
+tested this.
+
+\subsection{RQ2: Abstain and Guide prompts}
+Both prompts reduce hallucination for every model (Figure~\ref{fig:tradeoff}, bottom): \Ctwo{} by
+\DropHalluCOneCTwoMin--\DropHalluCOneCTwoMax{} points and \Cthree{} by \DropHalluCOneCThreeMin--\DropHalluCOneCThreeMax{}
+points, with \Cthree{} lowest for every model. Every model under \Cthree{} hallucinates less than every model under
+\Cone, so the prompt matters more than the tier. Abstention F1 rises from \AbstFCOneMin--\AbstFCOneMax\% under \Cone{}
+to \AbstFCThreeMin--\AbstFCThreeMax\% under \Cthree, while abstention precision falls for every model: the prompts also
+cause over-abstention on answerable questions.
+
+The cost in accuracy depends on the model (Table~\ref{tab:paired}). \Ctwo{} lowered binary correctness significantly
+for no model and raised it for \ModelsSigCorrectCOneCTwoUp{} (\PTCorrectFableCOneCTwoDelta\pp). \Cthree{} lowered it
+significantly for \ModelsSigCorrectCOneCThreeDown{} (Sonnet \PTCorrectSonnetCOneCThreeDelta\pp, Opus
+\PTCorrectOpusCOneCThreeDelta\pp), but not for Haiku (\PTCorrectHaikuCOneCThreeDelta\pp) or Fable
+(\PTCorrectFableCOneCThreeDelta\pp). The two losses have different causes. Sonnet answers fewer answerable questions
+(coverage \CovCOneSonnet\% $\to$ \CovCThreeSonnet\%), but its accuracy on the questions it does answer barely changes
+(\ChgAccAnsCOneCThreeSonnet\pp). Opus loses less coverage (\CovCOneOpus\% $\to$ \CovCThreeOpus\%), but its accuracy
+when answering changes by \ChgAccAnsCOneCThreeOpus\pp, while its lenient accuracy changes by only
+\ChgLenCOneCThreeOpus\pp. Its \Cthree{} answers more often contain the right answer in a form exact matching does not
+credit (verbose-correct answers: \ErrVerboseCOneOpus{} under \Cone, \ErrVerboseCThreeOpus{} under \Cthree).
+
+\begin{table}[t]
+\caption{Paired changes from \Cone{} to \Ctwo{} and \Cthree{} (percentage points, \BootConf\% bootstrap CI) in the abstention
+rate (all \NEval{} items) and in binary correctness (official accuracy $\geq 0.5$, \NAns{} answerable items), with
+Holm-corrected McNemar $p$ values (family of \HolmFamily{} tests). Bold: significant at 0.05.}
+\label{tab:paired}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Abstention rate} & \multicolumn{2}{c}{Correctness} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Change & $\Delta$ (pp) & $p_\text{Holm}$ & $\Delta$ (pp) & $p_\text{Holm}$ \\
+\midrule
+\tablebody{generated/tab_paired.tex}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{RQ3: Does the guidance match the crowd's flaws?}
+When \Cthree{} abstained (\GuidNCThreeMin--\GuidNCThreeMax{} items per model), its flaw categories matched the crowd's
+present flaws with micro-F1 of \GuidMicroCThreeMin--\GuidMicroCThreeMax\% and macro-F1 of
+\GuidMacroCThreeMin--\GuidMacroCThreeMax\%. On the fixed set of all \NUnans{} unanswerable items, where answering
+counts as giving no guidance, micro-F1 is \GuidMicroUnansCalcMin--\GuidMicroUnansCalcMax\%. Per category
+(Figure~\ref{fig:guidance}), blur and framing are identified best by every model, and the rare obstruction and
+``other'' categories worst (\GuidSupUnansOBS{} and \GuidSupUnansOTH{} crowd positives among unanswerable items, so
+their intervals are wide). Too dark and too bright are over-predicted: every model names them more often than the crowd
+marks them; for example, Sonnet names ``too dark'' \GuidPredDRKSonnet{} times for \GuidSupDRKSonnet{} crowd positives
+among its abstentions. Note that the crowd threshold (\PresentVotes{} of \NRaters{} workers) is lenient and many images
+have several present flaws.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{guidance_per_flaw.pdf}
+\caption{\Cthree{} guidance against crowd flaws per category, on all \NUnans{} gold-unanswerable items (answering
+counts as no guidance); $n$ = crowd positives per category; \BootConf\% bootstrap CIs.}
+\Description{Three rows of grouped bar charts (precision, recall, F1) for seven flaw categories and four models.
+Blur and framing have the highest F1 for every model; obstruction and ``other'' the lowest. Too dark,
+too bright and rotation lie in between.}
+\label{fig:guidance}
+\end{figure}
+
+\subsection{RQ5: Reasoning effort}
+Raising \RQFiveModel's effort from low to high on \RQFiveN{} items (\RQFiveNUnans{} unanswerable) under
+\Cthree{} changed hallucination by \RQFiveHalluDelta\pp{} (\BootConf\% CI \RQFiveHalluDeltaCI), abstention F1 by
+\RQFiveAbstFDelta\pp{} and answerable accuracy by \RQFiveAccDelta\pp{} (Table~\ref{tab:rq5}); neither McNemar test was
+significant ($p_\text{Holm}$ = \RQFiveAbstPHolm{} and \RQFiveCorrectPHolm). The setting barely engaged reasoning: mean
+thinking tokens per query went from \RQFiveThinkTokLow{} to \RQFiveThinkTokHigh. We therefore cannot conclude that
+reasoning does not help, only that this setting changes little on a short perceptual task; with \RQFiveNUnans{}
+unanswerable items the interval is also wide.
+
+\begin{table}[t]
+\caption{RQ5: \RQFiveModel, \RQFiveCond, effort low vs.\ high on the same \RQFiveN{} items. $\Delta$ = high $-$ low
+(percentage points for rates) with a paired \BootConf\% bootstrap CI.}
+\label{tab:rq5}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Metric & low & high & $\Delta$ \\
+\midrule
+\tablebody{generated/tab_rq5.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost and assistance}
+Per 1,000 \Cthree{} queries at batch prices, cost rises from \$\USDkCThreeHaiku{} for Haiku to \$\USDkCThreeFable{}
+for Fable, a factor of about \CostRatioFableHaikuCThree. Mean synchronous latency in the pilot was
+\LatMinAll--\LatMaxAll\,s for every model and prompt. With default weights, \Cthree{} has the highest assistance score
+for every model, and \AssistBestSystem{} ranks first under all \AssistNCombos{} weight combinations
+(figure \texttt{assistance\_sensitivity} in the repository). Haiku's \Cthree{} score (\AssistCThreeHaiku, CI \AssistCThreeHaikuCI) overlaps Fable's
+(\AssistCThreeFable, CI \AssistCThreeFableCI) at a fraction of the cost. The score favors \Cthree{} by construction,
+because only guided abstentions can earn full credit; we report it as a summary, not as a primary metric.
+
+
+\subsection{Pending: router (RQ4) and on-device model}
+\label{sec:pending}
+\textbf{\Cfour.} The probe, the embeddings and the development-split \Cone{} runs needed to tune $\tau$
+are not finished. When they are, the \Cfour{} rows of Table~\ref{tab:main} and the share of VLM calls avoided (e.g.,
+Sonnet: \RouterCallsAvoidedSonnet) fill in automatically.
+
+\textbf{On-device LFM2.5-VL-1.6B.} Its results (e.g., \Cone{} hallucination: \HalluCOneLFM) are pending. On the shared
+laptop CPU, one call took \LFMCpuSecTiled\,s on average (\LFMCpuNTimed{} pilot photos, \Cone, the same
+\MaxLongEdge-pixel input as the other models, under background load), so the full run is being moved to a GPU
+notebook. Downscaling to \LFMSingleTileEdge\,px cut this to \LFMCpuSecSingleTile\,s per call but would give this model
+a smaller input than the others.

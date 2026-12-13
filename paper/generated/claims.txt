@@ -1,0 +1,40 @@
+# Claim checks (scripts/paper_numbers.py)
+
+OK      rq1_hallu_monotone: C1 hallucination does not increase along Haiku -> Sonnet -> Opus -> Fable
+OK      rq1_hallu_step: C1 hallucination CIs: Sonnet and Opus do not overlap (step between them)
+OK      rq1_hallu_pairs_overlap: C1 hallucination CIs overlap within the pairs Haiku/Sonnet and Opus/Fable
+OK      rq1_size_sig_only_sonnet_opus: C1 abstain decisions of adjacent tiers differ (Holm) only between Sonnet and Opus
+OK      rq1_acc_haiku_best: C1 official answerable accuracy: Haiku highest, Fable lowest of the four
+OK      rq1_lenient_reverses: C1 lenient accuracy: Fable highest, Haiku lowest (official ranking reverses)
+OK      rq1_verbose_more_large: C1 verbose-correct artifacts: Haiku has fewer than each larger model
+OK      rq2_hallu_order: For every Claude model: hallucination C3 < C2 < C1
+OK      rq2_abstf_up: For every Claude model: abstention F1 C3 > C1 and C2 > C1
+OK      rq2_precision_down: For every Claude model: abstention precision C3 < C1 (more over-abstention)
+OK      rq2_opus_format: Opus C1->C3: official accuracy falls more than twice as much as lenient accuracy
+OK      rq2_sonnet_coverage: Sonnet C1->C3: coverage falls by more than 10 points
+OK      rq2_abst_sig_all: C1 vs C3 abstain decisions differ after Holm for every Claude model
+OK      rq3_class_order: Per-class F1 (C3; abstained and unanswerable subsets): BLR and FRM highest, OBS and OTH lowest, every model
+OK      rq2_c3_drop_sonnet_opus_only: C1 -> C3 significant correctness drop for exactly Sonnet and Opus
+OK      rq2_opus_less_coverage_loss: C1 -> C3 coverage loss: Opus loses less than Sonnet
+OK      rq3_overpredict: DRK and BRT are predicted more often than the crowd marks them (every model, C3)
+OK      rq5_null: RQ5: the CI of the hallucination difference (high - low) contains 0
+OK      assist_order: Assistance (default weights): C3 > C2 > C1 for every Claude model
+OK      assist_c1_last: Assistance: every C1 system ranks below every C3 system for every weight combination
+OK      qtype_read_acc_lower: C1: reading-text accuracy < accuracy on other questions, every Claude model
+OK      qtype_read_hallu_lower: C1: reading-text hallucination < hallucination on other questions, every model
+OK      borderline_up: Excluding borderline items raises C1 accuracy for every Claude model
+OK      cost_order: C3 cost per query increases Haiku < Sonnet < Opus < Fable
+OK      pilot_acc_up: Pilot: prompts v1 raised mean answerable accuracy over v0
+OK      rq2_prompt_beats_size: Every Claude model under C2 or C3 hallucinates less than every Claude model under C1
+OK      rq2_c2_no_sig_drop: C1 -> C2: no Claude model loses binary correctness significantly (Holm)
+OK      rq2_fable_c2_up: Fable C1 -> C2: binary correctness rises significantly (Holm)
+OK      rq2_opus_vs_sonnet_mechanism: C1 -> C3: Opus accuracy-when-answering falls by > 5 pp; Sonnet's changes by < 1 pp (its loss is coverage)
+OK      rq3_unans_lower: Guidance micro-F1 on the fixed unanswerable set < on abstained items, every model
+OK      assist_haiku_fable_overlap: C3 assistance CIs of Haiku and Fable overlap
+OK      rq5_low_no_thinking: RQ5: at effort low the model produced (almost) no thinking tokens (mean < 1)
+OK      rq5_tests_ns: RQ5: neither McNemar test is significant after Holm
+OK      assist_best_all: The best assistance system ranks first under every weight combination
+OK      rq2_opus_verbose_up: Opus: more verbose-correct answers under C3 than under C1
+
+pending macros: 495 (data not yet available: C4 router, LFM2.5-VL-1.6B)
+missing documented facts: 0 []

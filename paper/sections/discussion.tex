@@ -1,0 +1,43 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{When to guide and when to answer.}
+For an assistive app, the main lever against confident wrong answers is the instruction, not the model tier: every
+model told to abstain or guide hallucinated less than any model told only to answer. Guidance had two different costs:
+for Sonnet the Guide prompt caused abstentions on questions the crowd could answer; for Opus more of its
+answers failed exact matching. An app could separate the decisions: decide whether to answer with an Abstain-style prompt, which cost no
+significant accuracy for any model here, and ask for a diagnosis only after deciding to abstain. Abstentions on reading
+questions deserve particular care, because a made-up label, dose or amount is among the most harmful hallucinations.
+Guidance should stay short: BLV evaluators found repeated image-quality remarks tiresome unless they explained a
+failure~\cite{huh2024vizwizlf}, and flaw-specific feedback helped blind users even when it was
+error-prone~\cite{hong2022blind}. Our vocabulary allows one or two actions, which a screen reader can speak in a sentence.
+
+\paragraph{Exact match understates verbose models.}
+The official VizWiz accuracy was designed for classifier-style VQA models. Under it the cheapest tier looked best;
+under a lenient metric the order reversed. A leaderboard built on exact match alone would recommend a different model
+than one that credits correct but wordier answers. We keep the official metric primary and note that the lenient one
+has its own failure modes (``red and blue'' contains ``red''); for users, extra words also cost listening time. Prompt
+wording moves the official number too: in our pilot (\PilotNAns{} answerable items), rewording the answer-format
+instruction changed mean official accuracy from \PilotAccVZero\% to \PilotAccVOne\%. Evaluations of generative VLMs on
+VizWiz should report the prompt and a lenient companion metric.
+
+\paragraph{Size, reasoning and cost.}
+Larger tiers hallucinated less under the plain prompt, but in one step rather than steadily, and a higher effort
+setting did not measurably change hallucination. The cheapest tier with a Guide prompt reached an assistance score
+whose interval overlaps that of the most expensive tier, at about 1/\CostRatioFableHaikuCThree{} of the price. Model
+choice should follow from the failure that matters most for the task (hallucination or over-abstention), not from the
+price tier.
+
+\paragraph{On-device models: what we can and cannot say.}
+Photos taken by blind people often show private documents, cards and medication~\cite{gurari2019vizwizpriv}, and BLV
+users have privacy concerns about camera-based assistance~\cite{akter2020uncomfortable} (extending these concerns to
+cloud AI is our argument, not their finding). This motivates on-device models. So far we can only report that a
+1.6B-parameter model is slow on a laptop CPU at the input resolution the cloud models get; whether it hallucinates more,
+and whether a router can compensate, is pending. We have not measured phone hardware.
+
+\paragraph{Guidance shifts work onto blind users.}
+Retake guidance asks the user to do more work. Garg et al.\ caution against ``placing the labor of taking good photos on
+the users'' and recommend technical fixes, abstention and repair first~\cite{garg2026trained}. We agree: guidance is a
+fallback for when the model cannot answer, not a replacement for models that are robust to imperfect photos. The
+division of labor we suggest is a model that answers what it can, abstains when it should, and, when it abstains, says
+in a few words what to change.
