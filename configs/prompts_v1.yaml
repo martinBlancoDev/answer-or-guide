@@ -1,5 +1,8 @@
 # Prompts, version v1. Loaded by src/prompts.py::build(..., version="v1").
-# Status: CANDIDATE (re-pilot on the same 50 pilot items, then frozen after user review).
+# Status: FROZEN 2026-12-13 by the user after the re-pilot (same 50 pilot items as v0).
+#   Re-pilot: mean answerable accuracy over 12 model x condition cells 0.266 (v0) -> 0.332 (v1);
+#   abstention / hallucination / guidance essentially unchanged; see results/pilot_v{0,1}_summary.csv.
+#   Do not edit: any change requires a new version file (prompts_v2.yaml) and new runs.
 #
 # Change vs v0 (pilot finding, 2026-12-13): models added descriptions/qualifiers to otherwise correct
 # answers ("whole kernel corn" vs crowd "corn", "ExpoEcho banner" vs "expo echo"), which the official

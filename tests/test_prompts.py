@@ -27,14 +27,18 @@ Q = "What is in this can?"
 # ---------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("cond", ["C1_plain", "C2_abstain", "C3_guide"])
 def test_build_basic(cond):
-    spec = build(cond, Q)
-    assert spec.version == "v0"
+    spec = build(cond, Q)  # default = frozen v1
+    assert spec.version == "v1"
     assert spec.condition == cond
     assert spec.system is None
     assert f"Question: {Q}" in spec.user
     assert "{question}" not in spec.user
     assert "blind" in spec.user
-    assert "one to three words" in spec.user
+    assert "single word or phrase" in spec.user
+    assert "no descriptions" in spec.user
+    # v0 stays loadable for the pilot comparison
+    v0 = build(cond, Q, version="v0")
+    assert v0.version == "v0" and "one to three words" in v0.user
 
 
 def test_c1_does_not_mention_abstaining_or_json():
@@ -286,6 +290,32 @@ def test_detect_abstention_positive(text):
     ],
 )
 def test_detect_abstention_negative_traps(text):
+    assert detect_abstention(text) is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["No, I can't.", "No I cannot", "I can't", "I can’t.", "I cannot!", "no, i can not",
+     "I cant", "Sorry, I can't.", "No. Sorry, I cannot.", "I can't, sorry.", "  No, I can't...  "],
+)
+def test_detect_abstention_whole_reply_refusal(text):
+    assert detect_abstention(text) is True
+    p = parse("C1_plain", text)
+    assert p.can_answer is False and p.answer is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No, I can't believe it's butter",     # whole-reply only: extra words -> not this rule
+        "I can",                                # no negation
+        "Yes, I can.",
+        "No, I can see it: red.",
+        "No",
+        "I can't believe it's butter",
+    ],
+)
+def test_whole_reply_refusal_does_not_overmatch(text):
     assert detect_abstention(text) is False
 
 

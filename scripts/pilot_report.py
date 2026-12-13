@@ -70,6 +70,7 @@ def main() -> None:
                 "n_ans": s["n_answerable"],
                 "n_unans": s["n_unanswerable"],
                 "acc_answerable": s["answerable_accuracy"],
+                "acc_lenient": s["lenient_accuracy_answerable"],  # secondary (src/metrics.py docstring)
                 "abst_f1": s["abstention_f1"],
                 "abst_rate": s["abstention_rate"],
                 "halluc_rate": s["hallucination_rate"],
@@ -123,6 +124,7 @@ def main() -> None:
                 for model, (text, sc) in per_cond[cond][qid].items():
                     flat = " ".join(str(text).split())
                     f.write(f"- **{model}** [abstain={bool(sc['abstained'])}, acc={sc['vqa_acc']:.1f}, "
+                            f"lenient={bool(sc['lenient_correct'])}, "
                             f"parse_ok={bool(sc['parse_ok'])}]: `{flat[:300]}`\n")
                 f.write("\n")
     print(f"Raw samples (private, git-ignored) written to {raw_path}")

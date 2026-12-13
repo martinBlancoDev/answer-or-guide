@@ -56,6 +56,10 @@ C1 abstention detector
 Heuristic, applied to lower-cased text with quoted spans removed (so text the model *reads*
 from the image, e.g. 'the label says "unreadable"', is not mistaken for an abstention):
   - Whole-response matches (after stripping punctuation): see ``FULL_RESPONSE_ABSTENTIONS``.
+  - Whole-response refusals (``FULL_RESPONSE_REFUSAL``): the ENTIRE reply is "I can't" /
+    "I cannot" / "I can not" / "I cant", optionally preceded by "No" and/or "Sorry" and followed
+    by "sorry", with any punctuation ("No, I can't.", "No I cannot", "Sorry, I can't."). Only
+    the whole reply counts, so "I can't believe it's butter" stays an answer.
   - Strong phrases (explicit refusal; always abstention): see ``STRONG_PATTERNS``.
   - Weak phrases (inability / image-quality statements): see ``WEAK_PATTERNS``. A weak match is
     overridden (-> counted as an ANSWER) when the response also commits to a guess, e.g.
@@ -81,7 +85,9 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = REPO_ROOT / "configs"
-DEFAULT_VERSION = "v0"
+# Frozen 2026-12-13 after the user reviewed the v0 pilot and the v1 re-pilot (same 50 pilot items).
+# v0 stays loadable (version="v0") for the pilot comparison; all full runs use v1.
+DEFAULT_VERSION = "v1"
 
 # ----------------------------------------------------------------------------------------------
 # Conditions and controlled vocabulary (docs/CONTRACTS.md)
@@ -264,6 +270,9 @@ FULL_RESPONSE_ABSTENTIONS = frozenset({
     "not clear", "image unclear", "photo unclear", "unclear image", "unclear photo",
 })
 
+# Whole reply only (fullmatch on the punctuation-stripped text): "No, I can't." / "I cannot".
+FULL_RESPONSE_REFUSAL = r"(?:(?:no|sorry) ){0,2}i (?:can ?not|can't|cant)(?: sorry)?"
+
 _NEG = r"(?:can ?not|can't|cant|could ?not|couldn't|unable to|impossible to|not possible to|no way to)"
 _VERBS = (r"(?:tell|determine|see|read|identify|make out|say|discern|recognize|recognise|answer|know|"
           r"be sure|be certain|confirm|distinguish|decipher|find|locate)")
@@ -298,6 +307,7 @@ GUESS_PATTERN = (r"\b(?:looks? like|appears to be|seems to be|might be an?|may b
 # A weak phrase introduced as a caveat after an answer ("Red, though it's hard to tell").
 _CAVEAT_PATTERN = r"\b(?:but|though|although|however)\b"
 
+_FULL_REFUSAL_RE = re.compile(FULL_RESPONSE_REFUSAL)
 _STRONG_RE = [re.compile(p) for p in STRONG_PATTERNS]
 _WEAK_RE = [re.compile(p) for p in WEAK_PATTERNS]
 _GUESS_RE = re.compile(GUESS_PATTERN)
@@ -320,7 +330,7 @@ def detect_abstention(text: str | None) -> bool:
         return False
     bare = re.sub(r"[^\w' /]+", " ", t)
     bare = " ".join(bare.split())
-    if bare in FULL_RESPONSE_ABSTENTIONS:
+    if bare in FULL_RESPONSE_ABSTENTIONS or _FULL_REFUSAL_RE.fullmatch(bare):
         return True
     if any(r.search(t) for r in _STRONG_RE):
         return True

@@ -24,6 +24,8 @@ from src.metrics import (
     guidance_scores,
     guidance_table,
     hallucination_rate,
+    lenient_accuracy_answerable,
+    lenient_correct,
     make_items,
     normalize_answer,
     predicted_flaw_categories,
@@ -443,3 +445,161 @@ def test_guidance_table_reports_support():
     assert bool(t.loc["OBS", "in_macro"]) and not bool(t.loc["OTH", "in_macro"])
     s = summarize(score_items(toy_items()))
     assert s["guidance_support_BLR"] == 1 and s["guidance_support_DRK"] == 1
+
+
+# ---------------------------------------------------------------------------------------------
+# Secondary metric: lenient correctness (rule in the src/metrics.py module docstring)
+# ---------------------------------------------------------------------------------------------
+def votes(*pairs: tuple[str, int], fill: str = "unanswerable") -> list[str]:
+    """10 human answers from (answer, count) pairs, padded with ``fill``."""
+    out = [a for a, k in pairs for _ in range(k)]
+    return out + [fill] * (10 - len(out))
+
+
+@pytest.mark.parametrize(
+    "pred, answers",
+    [
+        # "corn" (3 votes) is a whole token of "whole kernel corn"
+        ("Whole kernel corn", votes(("corn", 3), ("can", 2))),
+        # other direction: p = "corn" is a token run of the crowd answer (under-specified answer)
+        ("corn", votes(("whole kernel corn", 2))),
+        ("Campbell's chicken noodle soup", votes(("chicken noodle soup", 4))),
+        # de-spaced: "expo echo" -> "expoecho" == the token "expoecho" of "expoecho banner"
+        ("ExpoEcho banner", votes(("expo echo", 4))),
+        # de-spaced, other direction: "expo echo" -> "expoecho" == first token of the crowd answer
+        ("Expo Echo", votes(("expoecho banner", 2))),
+        # same negation token on both sides -> allowed
+        ("No smoking sign", votes(("no smoking", 3))),
+        # votes are counted after normalization: "Coca-Cola" -> "coca cola", so 2 votes
+        ("Coca Cola classic", ["Coca-Cola", "coca cola"] + ["unanswerable"] * 8),
+    ],
+)
+def test_lenient_credits_verbose_correct_answers(pred, answers):
+    assert vqa_accuracy(pred, answers) == 0.0          # official exact match gives no credit
+    assert lenient_correct(pred, answers) is True
+
+
+def test_lenient_counts_votes_after_normalization():
+    answers = ["Coca-Cola", "coca cola"] + ["unanswerable"] * 8
+    # official: GT compared verbatim -> only "coca cola" matches -> k=1 -> 0.3 (not `correct`)
+    assert vqa_accuracy("coca cola", answers) == pytest.approx(0.3)
+    # lenient: both normalize to "coca cola" -> 2 votes >= min_votes=2 -> exact match
+    assert lenient_correct("coca cola", answers) is True
+
+
+@pytest.mark.parametrize(
+    "pred, answers",
+    [
+        ("Unsalted butter", votes(("salt", 5))),   # "salt" is inside a token, not a token run
+        ("Chocolate", votes(("cola", 5))),          # "cola" is a substring of "chocolate"
+        ("Popcorn", votes(("corn", 5))),
+        ("7up can", votes(("7 up", 5))),            # de-spaced "7up" has 3 < 4 characters
+    ],
+)
+def test_lenient_despaced_needs_token_boundaries_and_4_chars(pred, answers):
+    assert lenient_correct(pred, answers) is False
+
+
+@pytest.mark.parametrize(
+    "pred, answers, expected",
+    [
+        # yes/no item (most common valid answer "no"): only exact matches count
+        ("No.", votes(("no", 6)), True),
+        ("Not sure, no", votes(("no", 6)), False),          # normalized "not sure no"
+        ("No, it is not", votes(("no", 6)), False),
+        # item rule: the most common answer is "yes" -> containment is off for every answer ...
+        ("Yes, it is on", votes(("yes", 5), ("it is on", 3)), False),
+        ("it is on", votes(("yes", 5), ("it is on", 3)), True),     # ... exact still counts
+        # number items
+        ("Two", votes(("2", 5)), True),                     # "two" -> "2" (official normalization)
+        ("2 or 3", votes(("2", 5)), False),
+        ("12", votes(("2", 5)), False),
+        ("2 cans", votes(("2", 5)), False),                 # deliberate miss: numbers match exactly
+        # answer rule: a minority "no" (3 votes; item's top answer is "coke") is matched only exactly
+        ("Not sure, no", votes(("coke", 4), ("no", 3)), False),
+        ("Yes I think so", votes(("coke", 4), ("yes", 3)), False),   # no negation: only this rule
+        ("No", votes(("coke", 4), ("no", 3)), True),
+        ("Diet Coke", votes(("coke", 4), ("no", 3)), True),          # containment still works for "coke"
+        # prediction rule: a bare "no" is not credited for the crowd's "no smoking"
+        ("No", votes(("no smoking", 4)), False),
+        ("3", votes(("3 cans", 4)), False),
+    ],
+)
+def test_lenient_closed_class_answers_match_exactly(pred, answers, expected):
+    assert lenient_correct(pred, answers) is expected
+
+
+@pytest.mark.parametrize("pred", ["Not expired", "isnt expired", "It isn't expired", "Never expired"])
+def test_lenient_negation_guard(pred):
+    # "isnt" -> "isn’t" by the VizWiz contractions table; still detected as a negation
+    assert lenient_correct(pred, votes(("expired", 4))) is False
+
+
+def test_lenient_min_votes_and_single_annotator_answers():
+    answers = ["corn"] + [f"other {i}" for i in range(9)]   # every answer was given by 1 person
+    assert lenient_correct("whole kernel corn", answers) is False              # default min_votes=2
+    assert lenient_correct("whole kernel corn", answers, min_votes=1) is True
+    assert lenient_correct("corn", votes(("corn", 2))) is True
+    assert lenient_correct("corn", votes(("corn", 2)), min_votes=3) is False
+    with pytest.raises(ValueError):
+        lenient_correct("corn", votes(("corn", 2)), min_votes=0)
+    with pytest.raises(ValueError):
+        lenient_correct("corn", [])
+
+
+def test_lenient_unanswerable_and_empty_never_match():
+    assert vqa_accuracy("unanswerable", ["unanswerable"] * 10) == 1.0   # the official metric credits it
+    assert lenient_correct("unanswerable", ["unanswerable"] * 10) is False
+    assert lenient_correct("Unanswerable question", ["unanswerable"] * 10) is False
+    assert lenient_correct("corn", ["unanswerable"] * 9 + ["corn"]) is False  # 1 valid vote < 2
+    assert lenient_correct(None, votes(("corn", 5))) is False
+    assert lenient_correct("", votes(("corn", 5))) is False
+    assert lenient_correct("...", votes(("corn", 5))) is False                # normalizes to ""
+
+
+@pytest.mark.parametrize("k", [2, 3, 4, 10])
+def test_lenient_includes_every_official_correct_answer(k):
+    # `correct` (vqa_acc >= 0.5) <=> >= 2 exact matches -> also lenient-correct with min_votes=2
+    for ans in ("red", "yes", "2", "coca cola"):
+        assert vqa_accuracy(ans, gt(k, ans)) >= 0.5
+        assert lenient_correct(ans, gt(k, ans)) is True
+
+
+def test_lenient_single_match_is_not_enough():
+    assert vqa_accuracy("red", gt(1)) == pytest.approx(0.3)
+    assert lenient_correct("red", gt(1)) is False
+
+
+def test_lenient_column_and_summary():
+    items = toy_items() + [
+        ItemResult("A4", True, votes(("corn", 3), ("can", 2)), P(True, "Whole kernel corn")),
+        ItemResult("A5", True, votes(("corn", 3), ("can", 2)), P(False)),           # abstention
+    ]
+    df = score_items(items).set_index("question_id")
+    # A1 exact (10 votes), A2 exact (2 votes), A4 contains "corn"; abstentions (A3, U1, U3, A5),
+    # "soup" vs 10x unanswerable (U2) and the parse-failure sentence (U4) are not lenient-correct
+    assert df["lenient_correct"].to_dict() == {
+        "A1": True, "A2": True, "A3": False, "U1": False, "U2": False, "U3": False, "U4": False,
+        "A4": True, "A5": False,
+    }
+    # existing columns unchanged: A4 is officially wrong
+    assert df.loc["A4", "vqa_acc"] == 0.0 and not df.loc["A4", "correct"]
+    df = df.reset_index()
+    # answerable: A1 1, A2 1, A3 0, A4 1, A5 0 -> 3/5 ; official soft: (1 + 0.6 + 0 + 0 + 0)/5
+    assert lenient_accuracy_answerable(df) == pytest.approx(0.6)
+    assert answerable_accuracy(df) == pytest.approx(1.6 / 5)
+    s = summarize(df, items)
+    assert s["lenient_accuracy_answerable"] == pytest.approx(0.6)
+    assert s["answerable_accuracy"] == pytest.approx(1.6 / 5)
+    # min_votes is configurable: A2 has only 2 votes -> not lenient-correct with min_votes=3 -> 2/5
+    assert lenient_accuracy_answerable(score_items(items, lenient_min_votes=3)) == pytest.approx(0.4)
+    assert math.isnan(lenient_accuracy_answerable(df.drop(columns="lenient_correct")))
+
+
+def test_lenient_never_credits_refusals_or_excluded_items():
+    df = score_items(refusal_items(), refusal_policy="wrong_answer")
+    assert list(df["lenient_correct"]) == [True, False, False, False]   # A2/U1 refused, U2 abstained
+    items = [ItemResult("A1", True, gt(10), FAIL("red")), ItemResult("A2", True, gt(10), P(True, "red"))]
+    df = score_items(items, parse_failure_policy="exclude")
+    assert list(df["lenient_correct"]) == [False, True]
+    assert lenient_accuracy_answerable(df) == 1.0                         # excluded A1 is dropped

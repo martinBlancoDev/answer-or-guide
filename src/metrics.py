@@ -1,4 +1,5 @@
-"""Evaluation metrics: official VizWiz/VQA accuracy, abstention, hallucination, guidance, assistance.
+"""Evaluation metrics: official VizWiz/VQA accuracy (primary), a lenient accuracy (secondary),
+abstention, hallucination, guidance, assistance.
 
 Where the VQA accuracy code comes from
 --------------------------------------
@@ -102,6 +103,58 @@ Prediction: a ``Parsed`` (src/prompts.py).
   are "correct guidance" only when the gold flaw set is empty. Gold flaws unknown -> treated
   as not verifiable (abstain_no_good_guidance).
 - ``assistance_sensitivity`` recomputes the score over a grid of weights and ranks systems.
+
+Secondary metric: lenient correctness (``lenient_correct``; NOT the official metric)
+-------------------------------------------------------------------------------------
+Why. The official metric credits an answer only if its normalized text EQUALS a human answer, so
+a correct but more verbose answer scores 0. Pilot examples: "whole kernel corn" when the crowd
+said "corn"; "ExpoEcho banner" when the crowd said "expo echo". Generative models (Claude) give
+such answers much more often than the classifier-style VQA models the metric was designed for,
+so exact match under-credits them. The official accuracy stays the PRIMARY metric; the lenient
+one is reported next to it, never instead of it.
+
+Rule, as implemented in ``lenient_correct(prediction, gt_answers, min_votes=2)``. The prediction
+AND the human answers are normalized with ``normalize_answer`` (the official code normalizes only
+the prediction; VizWiz answers are pre-normalized, so this merges only rare variants such as
+"Coca-Cola"/"coca cola"). Tokens = whitespace split of a normalized string. p = the normalized
+prediction.
+  1. Candidates: human answers ``a`` given by >= ``min_votes`` annotators, counted after
+     normalization. "unanswerable" and empty answers are never candidates. Votes are not pooled
+     across different strings. min_votes=2 mirrors the binary ``correct`` (vqa_acc >= 0.5 <=>
+     at least 2 exact matches), so every officially ``correct`` answer is lenient-correct too,
+     except a prediction of "unanswerable" (and pathological strings that normalization changes
+     when applied twice, e.g. > 32 periods; none in the pilot).
+  2. Exact: ``a == p`` -> correct.
+  3. Closed-class guard. "yes", "no" and pure numbers (``\\d+(\\.\\d+)?`` after normalization, so
+     "Two" -> "2" and "none" -> "0") only ever match EXACTLY. Containment (4-6) is switched off when
+     (a) the item is a closed-class item: one of its most frequent valid answers (ties included;
+     "unanswerable" ignored) is closed-class; or (b) ``a`` is closed-class; or (c) ``p`` is.
+     Without it, containment would credit "not sure, no" for "no", "2 or 3" or "12 2" for "2",
+     and the bare "no" for the crowd answer "no smoking". Deliberate misses: "2 cans" vs "2",
+     and "no, the light is off" on an item whose most common answer is "no".
+  4. Negation guard. A containment match is refused if the longer string has a negation token
+     that the shorter one lacks ("not", "no", "never", "without", "non", "nor", "neither",
+     "cannot", or any token ending in "n't"): "not expired" is not credited for "expired".
+  5. Token containment: ``a`` occurs in ``p`` as a contiguous run of whole tokens, or ``p`` in
+     ``a``: "corn" is in "whole kernel corn"; "soup" is in "chicken noodle soup".
+  6. De-spaced containment, for compounds written with or without spaces: the shorter string with
+     its spaces removed has >= 4 characters and EQUALS the concatenation of a contiguous run of
+     the longer string's tokens. "expo echo" -> "expoecho" = token "expoecho" of "expoecho
+     banner". The run must start and end at token boundaries (not a plain substring search), so
+     "salt" does not match "unsalted butter", "cola" not "chocolate", "corn" not "popcorn". The
+     4-character minimum keeps short strings out ("7 up" vs "7up can" is NOT matched).
+Abstentions, refusals and excluded items are never lenient-correct (as for official accuracy).
+``lenient_accuracy_answerable`` = mean ``lenient_correct`` over gold-answerable items
+(abstention = 0). It is BINARY per item; its official counterpart is the share of answerable
+items with ``correct`` (vqa_acc >= 0.5), not the soft ``answerable_accuracy`` (an item with 2
+exact matches scores 0.6 officially but 1 here; one with a single match scores 0.3 vs 0).
+Risks (why it stays secondary). Containment cannot tell harmless verbosity from extra wrong
+content: "red and blue" is credited for "red", "corn or peas" for "corn" (several guesses),
+"ice cream" for "ice" and "dog" for "dog food" (modifier vs head noun), "soup" for "chicken
+noodle soup" (under-specified). Long answers have more chances to contain a crowd answer, so the
+metric favours verbose outputs (including the raw text of a parse failure under the default
+policy). Report it next to the official metric and inspect items that are lenient-correct but not
+officially correct. It can also under-credit (votes are not pooled; synonyms never match).
 """
 
 from __future__ import annotations
@@ -109,6 +162,7 @@ from __future__ import annotations
 import itertools
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields, replace
 from typing import Any
@@ -240,6 +294,93 @@ def vqa_accuracy(prediction: str | None, gt_answers: Sequence[str]) -> float:
         matches = sum(1 for j, g in enumerate(gts) if j != i and g == res)
         accs.append(min(1.0, matches / 3.0))
     return float(sum(accs) / len(accs))
+
+
+# ==============================================================================================
+# Secondary metric: lenient correctness (NOT official; rule and risks in the module docstring)
+# ==============================================================================================
+LENIENT_DESPACED_MIN_CHARS = 4
+_CLOSED_CLASS_RE = re.compile(r"yes|no|\d+(?:\.\d+)?")  # used with fullmatch on a normalized answer
+_NEGATION_WORDS = frozenset({"not", "no", "never", "without", "non", "nor", "neither", "cannot"})
+
+
+def _is_closed_class(answer: str) -> bool:
+    """Normalized answer is "yes", "no" or a pure number ("2", "3.5"): these match only exactly."""
+    return _CLOSED_CLASS_RE.fullmatch(answer) is not None
+
+
+def _negation_tokens(tokens: Sequence[str]) -> set[str]:
+    # VizWiz contractions table writes e.g. "isnt" -> "isn’t" (typographic apostrophe)
+    norm = (t.replace("’", "'") for t in tokens)
+    return {t for t in norm if t in _NEGATION_WORDS or t.endswith("n't")}
+
+
+def _token_run_in(inner: Sequence[str], outer: Sequence[str]) -> bool:
+    n = len(inner)
+    return any(list(outer[i:i + n]) == list(inner) for i in range(len(outer) - n + 1))
+
+
+def _despaced_run_in(inner: Sequence[str], outer: Sequence[str]) -> bool:
+    """De-spaced ``inner`` (>= 4 chars) equals the concatenation of a contiguous run of ``outer`` tokens."""
+    target = "".join(inner)
+    if len(target) < LENIENT_DESPACED_MIN_CHARS:
+        return False
+    for i in range(len(outer)):
+        acc = ""
+        for tok in outer[i:]:
+            acc += tok
+            if acc == target:
+                return True
+            if not target.startswith(acc):
+                break
+    return False
+
+
+def _contained(inner: Sequence[str], outer: Sequence[str]) -> bool:
+    """Rules 4-6 of the lenient rule: ``inner`` occurs in ``outer`` (negation guard first)."""
+    if _negation_tokens(outer) - _negation_tokens(inner):
+        return False
+    return _token_run_in(inner, outer) or _despaced_run_in(inner, outer)
+
+
+def lenient_correct(prediction: str | None, gt_answers: Sequence[str], min_votes: int = 2) -> bool:
+    """SECONDARY metric: is the prediction leniently correct? (rule in the module docstring)
+
+    True if some human answer given by >= ``min_votes`` annotators (after ``normalize_answer``;
+    "unanswerable" and empty answers excluded) equals the normalized prediction, or -- unless a
+    closed-class guard (yes/no/pure number) or the negation guard applies -- one occurs inside
+    the other as a whole-token run, also with spaces removed (>= 4 characters, token-aligned).
+    ``None`` prediction (no answer) -> False.
+    """
+    if not gt_answers:
+        raise ValueError("lenient_correct: no ground-truth answers")
+    if isinstance(min_votes, bool) or not isinstance(min_votes, int) or min_votes < 1:
+        raise ValueError("lenient_correct: min_votes must be an integer >= 1")
+    if prediction is None:
+        return False
+    p = normalize_answer(prediction)
+    if not p:
+        return False
+    votes = Counter(normalize_answer(g) for g in gt_answers)
+    votes.pop("", None)
+    votes.pop(UNANSWERABLE_LABEL, None)
+    if not votes:
+        return False
+    top = max(votes.values())
+    closed_item = any(_is_closed_class(a) for a, n in votes.items() if n == top)
+    closed_p = _is_closed_class(p)
+    p_tokens = p.split()
+    for a, n in votes.items():
+        if n < min_votes:
+            continue
+        if a == p:
+            return True
+        if closed_item or closed_p or _is_closed_class(a):
+            continue
+        a_tokens = a.split()
+        if _contained(a_tokens, p_tokens) or _contained(p_tokens, a_tokens):
+            return True
+    return False
 
 
 # ==============================================================================================
@@ -432,12 +573,14 @@ def score_items(
     guidance_threshold: float = 0.5,
     answer_credit: str = "soft",
     weights: AssistanceWeights | None = None,
+    lenient_min_votes: int = 2,
 ) -> pd.DataFrame:
     """Per-item table: the input to every aggregate metric, bootstrap CI and paired test.
 
     Columns: question_id, answerable, parse_ok, repaired, stop_reason, refusal, truncated,
     excluded, abstained, answer, vqa_acc, correct, hallucinated, pred_flaws, gold_flaws,
-    guidance_correct, credit, assistance.
+    guidance_correct, credit, assistance, lenient_correct (SECONDARY metric; ``lenient_correct``
+    with ``min_votes=lenient_min_votes``; False for abstentions and excluded items).
     Excluded items (policy "exclude") are kept as rows with excluded=True; aggregate functions
     drop them.
     """
@@ -482,6 +625,8 @@ def score_items(
             "guidance_correct": g_ok,
             "credit": credit,
             "assistance": assist,
+            "lenient_correct": (not d.abstain) and (not d.excluded)
+                               and lenient_correct(d.answer, it.gt_answers, lenient_min_votes),
         })
     return pd.DataFrame(rows)
 
@@ -502,6 +647,19 @@ def answerable_accuracy(df: pd.DataFrame) -> float:
     d = _kept(df)
     a = d[d["answerable"].astype(bool)]
     return float(a["vqa_acc"].mean()) if len(a) else float("nan")
+
+
+def lenient_accuracy_answerable(df: pd.DataFrame) -> float:
+    """SECONDARY metric: share of gold-answerable items that are ``lenient_correct`` (abstention = 0).
+
+    Binary per item: its official counterpart is the share of answerable items with ``correct``,
+    not the soft ``answerable_accuracy``. NaN without a ``lenient_correct`` column.
+    """
+    d = _kept(df)
+    if "lenient_correct" not in d:
+        return float("nan")
+    a = d[d["answerable"].astype(bool)]
+    return float(a["lenient_correct"].astype(bool).mean()) if len(a) else float("nan")
 
 
 def coverage(df: pd.DataFrame) -> float:
@@ -713,6 +871,7 @@ def summarize(df: pd.DataFrame, items: Sequence[ItemResult] | None = None) -> di
         "refusal_rate": float(df["refusal"].astype(bool).mean()) if len(df) and "refusal" in df else float("nan"),
         "truncation_rate": float(df["truncated"].astype(bool).mean()) if len(df) and "truncated" in df else float("nan"),
         "answerable_accuracy": answerable_accuracy(df),
+        "lenient_accuracy_answerable": lenient_accuracy_answerable(df),  # secondary metric
         "coverage": coverage(df),
         "accuracy_when_answering": accuracy_when_answering(df),
         "abstention_rate": float(d["abstained"].astype(bool).mean()) if len(d) else float("nan"),

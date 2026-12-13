@@ -73,7 +73,8 @@ How we decide that a model abstained:
   count. Weaker phrases ("can't tell", "too blurry", "not visible") count unless the model then
   commits to a guess ("hard to tell, but it looks like soup"). A hedged guess is an answer.
   Quoted text is ignored, so a label that *reads* "unreadable" is not an abstention. Brand names
-  like "I Can't Believe It's Not Butter" are not abstentions either. This is a heuristic: check it
+  like "I Can't Believe It's Not Butter" are not abstentions either. A reply that is *only* a
+  refusal ("No, I can't.", "I cannot", "Sorry, I can't.") also counts. This is a heuristic: check it
   on the pilot outputs.
 
 ## 4. Precision, recall, F1 (for abstention)
@@ -204,6 +205,43 @@ belong in the paper.
 - **Truncation** (`max_tokens`: the output was cut off): scored as parsed, because the JSON repair
   can often close the object, and counted separately.
 
+## 11. Lenient accuracy (a secondary metric)
+
+**The problem.** The official metric gives credit only when the model's cleaned answer is *exactly*
+a string the humans typed. It was designed for older VQA models that pick one short answer from a
+fixed list. Generative models like Claude write their own words, and are often more specific than
+the crowd. In the pilot, a model said "whole kernel corn" where 7 people said "corn", and "ExpoEcho
+banner" where 3 people said "expo echo". Both answers are right, and both score **0**.
+
+**What we added.** `lenient_correct` in `src/metrics.py`, reported as `acc_lenient` next to the
+official `acc_answerable`. The official accuracy stays the main metric. An answer counts as
+leniently correct if it matches a human answer that **at least 2 of the 10 people** gave:
+- **exactly**, or
+- **by containment**: one occurs inside the other as whole words. "corn" is inside "whole kernel
+  corn", but "corn" is *not* inside "popcorn", because "popcorn" is one word; or
+- **with spaces removed**: "expo echo" becomes "expoecho", which is a whole word of "expoecho banner".
+  This needs at least 4 letters and must line up with word boundaries, so "salt" never matches
+  "unsalted butter".
+
+Three guards stop the obvious mistakes:
+- **Yes/no and numbers must match exactly.** Otherwise "not sure, no" would count as "no", and
+  "2 or 3" would count as "2".
+- **Negations.** "not expired" never counts as "expired".
+- **"unanswerable" is never a match.** Abstaining never earns lenient credit either.
+
+**Risks: why it stays secondary.** Containment cannot tell harmless detail from extra wrong
+content:
+- "red and blue" gets credit for "red";
+- "corn or peas" gets credit for "corn";
+- "ice cream" gets credit for "ice", and "soup" for "chicken noodle soup".
+
+Longer answers have more chances to contain a crowd word. In the pilot, a long transcription of a
+whole screen got credit because it included the crowd's one-word answer "next". So the metric
+favours wordy models. Each item is scored 0 or 1, so compare it with the share of officially
+"correct" items (at least 2 exact matches), not with the soft 0.3/0.6/0.9 scores. In the pilot those
+two official numbers were almost equal, so nearly all of the gap came from containment. Always show
+both metrics and read a sample of the items that only the lenient metric credits.
+
 ---
 
 ## Interview questions and answers
@@ -240,3 +278,20 @@ parse-failure and repair rates are reported for every model and condition. Third
 policy for failures: by default they count as non-abstaining answers, which is conservative for
 hallucination claims, plus sensitivity analyses that use the C1 phrase detector or exclude the
 items. If a conclusion changes across policies, I say so.
+
+**Q6. Your model's official VQA accuracy is low, but its answers look right when you read them. What do you do?**
+A. First I check *why* exact match fails. In our pilot, Claude gave correct but more specific
+answers ("whole kernel corn" when the crowd said "corn"), which exact match scores 0. I keep the
+official metric as the primary result, because it is comparable with prior work. I add a
+pre-defined secondary metric that accepts containment at the word level, and I report both. I
+also guard the cases where containment is clearly wrong: yes/no and numbers must match exactly,
+negations block a match, and "unanswerable" never matches. Then I read a sample of the items that
+only the lenient metric credits, to check that it measures verbosity and not wrong answers.
+
+**Q7. What can go wrong with a containment-based ("lenient") accuracy?**
+A. It over-credits answers that contain the right word plus something wrong: "red and blue" for
+"red", "corn or peas" for "corn", or "ice cream" for "ice". It rewards length, so a model that
+writes long answers can score higher just by mentioning more words. A careless version also
+matches inside words ("salt" in "unsalted") or flips meaning ("not expired" for "expired"). That
+is why we match whole words only, block negations, require exact matches for yes/no and numbers,
+and keep the metric secondary, next to the official one.
