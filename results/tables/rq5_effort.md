@@ -1,0 +1,4 @@
+| model | condition | effort | n | n_answerable | n_unanswerable | hallucination_rate | abstention_f1 | answerable_accuracy | lenient_accuracy_answerable | abstention_rate | guidance_micro_f1 | assistance | mean_thinking_tokens | mean_output_tokens | usd_per_query | sources |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| claude-sonnet-5-5 | C3_guide | low | 200 | 136 | 64 | 0.234 [0.136, 0.346] | 0.754 [0.667, 0.832] | 0.425 [0.350, 0.504] | 0.610 [0.530, 0.691] | 0.330 [0.265, 0.395] | 0.704 [0.645, 0.759] | 0.446 [0.365, 0.529] | 0.000 [0.000, 0.000] | 60.835 [57.500, 64.445] | 1.90e-03 [1.87e-03, 1.94e-03] | batch |
+| claude-sonnet-5-5 | C3_guide | high | 200 | 136 | 64 | 0.250 [0.151, 0.362] | 0.768 [0.679, 0.843] | 0.438 [0.360, 0.516] | 0.610 [0.528, 0.692] | 0.305 [0.240, 0.365] | 0.701 [0.639, 0.759] | 0.448 [0.363, 0.529] | 32.245 [20.648, 45.411] | 88.750 [77.044, 101.6] | 2.04e-03 [1.98e-03, 2.11e-03] | batch |

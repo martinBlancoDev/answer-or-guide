@@ -38,3 +38,6 @@ paper/*.fls
 paper/*.out
 paper/*.synctex.gz
 paper/*.log
+
+# Executed notebooks of non-headline runs (regenerable, ~1 MB each)
+results/*/results.ipynb

@@ -1,0 +1,13 @@
+model,model_short,condition,effort,n_items,n_records,total_cost_usd,usd_per_query,usd_per_1000_queries,price_basis,mean_input_tokens,mean_output_tokens,mean_thinking_tokens,latency_mean_s,latency_median_s,latency_p90_s,n_latency,latency_source
+claude-haiku-5-5,Haiku 5.5,C1_plain,low,50,50,0.0084574,0.000169148,0.169148,sync prices (logged cost_usd),1068.78,124.54,116.44,2.50202,1.105,2.24739,50,"own records (pilot, sync)"
+claude-haiku-5-5,Haiku 5.5,C2_abstain,low,50,50,0.0104284,0.000208568,0.208568,sync prices (logged cost_usd),1259.78,165.18,101.36,1.26832,1.25483,2.19922,50,"own records (pilot, sync)"
+claude-haiku-5-5,Haiku 5.5,C3_guide,low,50,50,0.0135504,0.000271008,0.271008,sync prices (logged cost_usd),1634.78,215.06,159.54,1.52289,1.61839,2.34982,50,"own records (pilot, sync)"
+claude-sonnet-5-5,Sonnet 5.5,C1_plain,low,50,50,0.112418,0.00224836,2.24836,sync prices (logged cost_usd),1068.78,11.08,0,2.13156,0.717661,1.44796,50,"own records (pilot, sync)"
+claude-sonnet-5-5,Sonnet 5.5,C2_abstain,low,50,50,0.177208,0.00354416,3.54416,sync prices (logged cost_usd),1259.78,102.46,0,1.35014,1.2396,1.94008,50,"own records (pilot, sync)"
+claude-sonnet-5-5,Sonnet 5.5,C3_guide,low,50,50,0.193218,0.00386436,3.86436,sync prices (logged cost_usd),1634.78,59.48,0,1.06737,0.902497,1.52717,50,"own records (pilot, sync)"
+claude-opus-5-5,Opus 5.5,C1_plain,low,50,50,0.252616,0.00505232,5.05232,sync prices (logged cost_usd),1068.78,38.86,29.38,2.51211,1.06204,2.09925,50,"own records (pilot, sync)"
+claude-opus-5-5,Opus 5.5,C2_abstain,low,50,50,0.352976,0.00705952,7.05952,sync prices (logged cost_usd),1259.78,101.02,20.7,1.59117,1.42268,2.46377,50,"own records (pilot, sync)"
+claude-opus-5-5,Opus 5.5,C3_guide,low,50,50,0.413276,0.00826552,8.26552,sync prices (logged cost_usd),1634.78,86.32,27.84,1.52368,1.24027,2.4252,50,"own records (pilot, sync)"
+claude-fable-5-2,Fable 5.2,C1_plain,low,50,50,0.462432,0.00924864,9.24864,sync prices (logged cost_usd),1068.78,17.46,0,2.04346,0.664547,1.28042,50,"own records (pilot, sync)"
+claude-fable-5-2,Fable 5.2,C2_abstain,low,50,50,0.638832,0.0127766,12.7766,sync prices (logged cost_usd),1259.78,67.46,0,1.18922,1.07576,1.85029,50,"own records (pilot, sync)"
+claude-fable-5-2,Fable 5.2,C3_guide,low,50,50,0.775832,0.0155166,15.5166,sync prices (logged cost_usd),1634.78,60.96,0,1.09288,1.0304,1.45403,50,"own records (pilot, sync)"

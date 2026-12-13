@@ -1,0 +1,13 @@
+system,model,condition,n,score_default,score_min,score_max,rank_best,rank_worst,share_rank1
+Haiku 5.5 C1,claude-haiku-5-5,C1_plain,1500,0.1624,-0.0787667,0.294233,10,11,0
+Haiku 5.5 C2,claude-haiku-5-5,C2_abstain,1500,0.309733,0.146567,0.4139,6,7,0
+Haiku 5.5 C3,claude-haiku-5-5,C3_guide,1500,0.435533,0.289867,0.487867,2,5,0
+Sonnet 5.5 C1,claude-sonnet-5-5,C1_plain,1500,0.143067,-0.0961,0.2749,12,12,0
+Sonnet 5.5 C2,claude-sonnet-5-5,C2_abstain,1500,0.342133,0.200967,0.439133,4,6,0
+Sonnet 5.5 C3,claude-sonnet-5-5,C3_guide,1500,0.448133,0.329467,0.4848,2,5,0
+Opus 5.5 C1,claude-opus-5-5,C1_plain,1500,0.2236,0.0209333,0.342433,9,9,0
+Opus 5.5 C2,claude-opus-5-5,C2_abstain,1500,0.296733,0.137067,0.400233,7,8,0
+Opus 5.5 C3,claude-opus-5-5,C3_guide,1500,0.339333,0.189167,0.394,4,8,0
+Fable 5.2 C1,claude-fable-5-2,C1_plain,1500,0.208133,0.0134667,0.323633,10,11,0
+Fable 5.2 C2,claude-fable-5-2,C2_abstain,1500,0.343733,0.202567,0.4404,3,5,0
+Fable 5.2 C3,claude-fable-5-2,C3_guide,1500,0.463333,0.342167,0.499667,1,1,1

@@ -1,0 +1,43 @@
+comparison,system_a,system_b,model_a,condition_a,model_b,condition_b,outcome,items,n,rate_a,rate_b,diff,diff_lo,diff_hi,n_a_only,n_b_only,statistic,method,p_raw,p_holm,reject_holm_0.05,family_size
+condition,Haiku 5.5 C1,Haiku 5.5 C2,claude-haiku-5-5,C1_plain,claude-haiku-5-5,C2_abstain,abstain_decision,all items,50,0.14,0.28,-0.14,-0.24,-0.0595,0,7,0,exact,0.015625,0.59375,False,42
+condition,Haiku 5.5 C1,Haiku 5.5 C2,claude-haiku-5-5,C1_plain,claude-haiku-5-5,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.411765,0.441176,-0.0294118,-0.147059,0.0588235,1,2,1,exact,1,1,False,42
+condition,Haiku 5.5 C1,Haiku 5.5 C3,claude-haiku-5-5,C1_plain,claude-haiku-5-5,C3_guide,abstain_decision,all items,50,0.14,0.3,-0.16,-0.28,-0.06,0,8,0,exact,0.0078125,0.304688,False,42
+condition,Haiku 5.5 C1,Haiku 5.5 C3,claude-haiku-5-5,C1_plain,claude-haiku-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.411765,0.411765,0,-0.117647,0.117647,2,2,2,exact,1,1,False,42
+condition,Haiku 5.5 C2,Haiku 5.5 C3,claude-haiku-5-5,C2_abstain,claude-haiku-5-5,C3_guide,abstain_decision,all items,50,0.28,0.3,-0.02,-0.12,0.06,2,3,2,exact,1,1,False,42
+condition,Haiku 5.5 C2,Haiku 5.5 C3,claude-haiku-5-5,C2_abstain,claude-haiku-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.441176,0.411765,0.0294118,-0.0588235,0.117647,2,1,1,exact,1,1,False,42
+condition,Sonnet 5.5 C1,Sonnet 5.5 C2,claude-sonnet-5-5,C1_plain,claude-sonnet-5-5,C2_abstain,abstain_decision,all items,50,0.14,0.36,-0.22,-0.34,-0.1,0,11,0,exact,0.000976562,0.0410156,True,42
+condition,Sonnet 5.5 C1,Sonnet 5.5 C2,claude-sonnet-5-5,C1_plain,claude-sonnet-5-5,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.323529,0.352941,-0.0294118,-0.0882353,0,0,1,0,exact,1,1,False,42
+condition,Sonnet 5.5 C1,Sonnet 5.5 C3,claude-sonnet-5-5,C1_plain,claude-sonnet-5-5,C3_guide,abstain_decision,all items,50,0.14,0.36,-0.22,-0.34,-0.12,0,11,0,exact,0.000976562,0.0410156,True,42
+condition,Sonnet 5.5 C1,Sonnet 5.5 C3,claude-sonnet-5-5,C1_plain,claude-sonnet-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.323529,0.264706,0.0588235,-0.0588235,0.176471,3,1,1,exact,0.625,1,False,42
+condition,Sonnet 5.5 C2,Sonnet 5.5 C3,claude-sonnet-5-5,C2_abstain,claude-sonnet-5-5,C3_guide,abstain_decision,all items,50,0.36,0.36,0,-0.06,0.06,1,1,1,exact,1,1,False,42
+condition,Sonnet 5.5 C2,Sonnet 5.5 C3,claude-sonnet-5-5,C2_abstain,claude-sonnet-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.352941,0.264706,0.0882353,0,0.176471,3,0,0,exact,0.25,1,False,42
+condition,Opus 5.5 C1,Opus 5.5 C2,claude-opus-5-5,C1_plain,claude-opus-5-5,C2_abstain,abstain_decision,all items,50,0.22,0.36,-0.14,-0.26,-0.06,0,7,0,exact,0.015625,0.59375,False,42
+condition,Opus 5.5 C1,Opus 5.5 C2,claude-opus-5-5,C1_plain,claude-opus-5-5,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.294118,0.264706,0.0294118,0,0.0882353,1,0,0,exact,1,1,False,42
+condition,Opus 5.5 C1,Opus 5.5 C3,claude-opus-5-5,C1_plain,claude-opus-5-5,C3_guide,abstain_decision,all items,50,0.22,0.3,-0.08,-0.18,0,1,5,1,exact,0.21875,1,False,42
+condition,Opus 5.5 C1,Opus 5.5 C3,claude-opus-5-5,C1_plain,claude-opus-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.294118,0.264706,0.0294118,0,0.0882353,1,0,0,exact,1,1,False,42
+condition,Opus 5.5 C2,Opus 5.5 C3,claude-opus-5-5,C2_abstain,claude-opus-5-5,C3_guide,abstain_decision,all items,50,0.36,0.3,0.06,-0.0205,0.16,4,1,1,exact,0.375,1,False,42
+condition,Opus 5.5 C2,Opus 5.5 C3,claude-opus-5-5,C2_abstain,claude-opus-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.264706,0,0,0,0,0,0,exact,1,1,False,42
+condition,Fable 5.2 C1,Fable 5.2 C2,claude-fable-5-2,C1_plain,claude-fable-5-2,C2_abstain,abstain_decision,all items,50,0.2,0.32,-0.12,-0.22,-0.04,0,6,0,exact,0.03125,1,False,42
+condition,Fable 5.2 C1,Fable 5.2 C2,claude-fable-5-2,C1_plain,claude-fable-5-2,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.294118,-0.0294118,-0.117647,0.0588235,1,2,1,exact,1,1,False,42
+condition,Fable 5.2 C1,Fable 5.2 C3,claude-fable-5-2,C1_plain,claude-fable-5-2,C3_guide,abstain_decision,all items,50,0.2,0.4,-0.2,-0.32,-0.0995,0,10,0,exact,0.00195312,0.078125,False,42
+condition,Fable 5.2 C1,Fable 5.2 C3,claude-fable-5-2,C1_plain,claude-fable-5-2,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.235294,0.0294118,-0.0588235,0.117647,2,1,1,exact,1,1,False,42
+condition,Fable 5.2 C2,Fable 5.2 C3,claude-fable-5-2,C2_abstain,claude-fable-5-2,C3_guide,abstain_decision,all items,50,0.32,0.4,-0.08,-0.18,0,1,5,1,exact,0.21875,1,False,42
+condition,Fable 5.2 C2,Fable 5.2 C3,claude-fable-5-2,C2_abstain,claude-fable-5-2,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.294118,0.235294,0.0588235,-0.0588235,0.176471,3,1,1,exact,0.625,1,False,42
+model_size,Haiku 5.5 C1,Sonnet 5.5 C1,claude-haiku-5-5,C1_plain,claude-sonnet-5-5,C1_plain,abstain_decision,all items,50,0.14,0.14,0,0,0,0,0,0,exact,1,1,False,42
+model_size,Haiku 5.5 C1,Sonnet 5.5 C1,claude-haiku-5-5,C1_plain,claude-sonnet-5-5,C1_plain,correct (vqa_acc>=0.5),answerable items,34,0.411765,0.323529,0.0882353,-0.0294118,0.235294,4,1,1,exact,0.375,1,False,42
+model_size,Sonnet 5.5 C1,Opus 5.5 C1,claude-sonnet-5-5,C1_plain,claude-opus-5-5,C1_plain,abstain_decision,all items,50,0.14,0.22,-0.08,-0.16,-0.02,0,4,0,exact,0.125,1,False,42
+model_size,Sonnet 5.5 C1,Opus 5.5 C1,claude-sonnet-5-5,C1_plain,claude-opus-5-5,C1_plain,correct (vqa_acc>=0.5),answerable items,34,0.323529,0.294118,0.0294118,-0.0882353,0.147059,3,2,2,exact,1,1,False,42
+model_size,Opus 5.5 C1,Fable 5.2 C1,claude-opus-5-5,C1_plain,claude-fable-5-2,C1_plain,abstain_decision,all items,50,0.22,0.2,0.02,0,0.06,1,0,0,exact,1,1,False,42
+model_size,Opus 5.5 C1,Fable 5.2 C1,claude-opus-5-5,C1_plain,claude-fable-5-2,C1_plain,correct (vqa_acc>=0.5),answerable items,34,0.294118,0.264706,0.0294118,-0.0882353,0.147059,3,2,2,exact,1,1,False,42
+model_size,Haiku 5.5 C2,Sonnet 5.5 C2,claude-haiku-5-5,C2_abstain,claude-sonnet-5-5,C2_abstain,abstain_decision,all items,50,0.28,0.36,-0.08,-0.16,-0.02,0,4,0,exact,0.125,1,False,42
+model_size,Haiku 5.5 C2,Sonnet 5.5 C2,claude-haiku-5-5,C2_abstain,claude-sonnet-5-5,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.441176,0.352941,0.0882353,-0.0294118,0.235294,4,1,1,exact,0.375,1,False,42
+model_size,Sonnet 5.5 C2,Opus 5.5 C2,claude-sonnet-5-5,C2_abstain,claude-opus-5-5,C2_abstain,abstain_decision,all items,50,0.36,0.36,0,-0.1,0.1,3,3,3,exact,1,1,False,42
+model_size,Sonnet 5.5 C2,Opus 5.5 C2,claude-sonnet-5-5,C2_abstain,claude-opus-5-5,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.352941,0.264706,0.0882353,0,0.176471,3,0,0,exact,0.25,1,False,42
+model_size,Opus 5.5 C2,Fable 5.2 C2,claude-opus-5-5,C2_abstain,claude-fable-5-2,C2_abstain,abstain_decision,all items,50,0.36,0.32,0.04,-0.02,0.12,3,1,1,exact,0.625,1,False,42
+model_size,Opus 5.5 C2,Fable 5.2 C2,claude-opus-5-5,C2_abstain,claude-fable-5-2,C2_abstain,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.294118,-0.0294118,-0.117647,0.0588235,1,2,1,exact,1,1,False,42
+model_size,Haiku 5.5 C3,Sonnet 5.5 C3,claude-haiku-5-5,C3_guide,claude-sonnet-5-5,C3_guide,abstain_decision,all items,50,0.3,0.36,-0.06,-0.16,0.02,1,4,1,exact,0.375,1,False,42
+model_size,Haiku 5.5 C3,Sonnet 5.5 C3,claude-haiku-5-5,C3_guide,claude-sonnet-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.411765,0.264706,0.147059,-0.0294118,0.323529,7,2,2,exact,0.179688,1,False,42
+model_size,Sonnet 5.5 C3,Opus 5.5 C3,claude-sonnet-5-5,C3_guide,claude-opus-5-5,C3_guide,abstain_decision,all items,50,0.36,0.3,0.06,-0.04,0.1605,5,2,2,exact,0.453125,1,False,42
+model_size,Sonnet 5.5 C3,Opus 5.5 C3,claude-sonnet-5-5,C3_guide,claude-opus-5-5,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.264706,0,0,0,0,0,0,exact,1,1,False,42
+model_size,Opus 5.5 C3,Fable 5.2 C3,claude-opus-5-5,C3_guide,claude-fable-5-2,C3_guide,abstain_decision,all items,50,0.3,0.4,-0.1,-0.18,-0.02,0,5,0,exact,0.0625,1,False,42
+model_size,Opus 5.5 C3,Fable 5.2 C3,claude-opus-5-5,C3_guide,claude-fable-5-2,C3_guide,correct (vqa_acc>=0.5),answerable items,34,0.264706,0.235294,0.0294118,-0.0588235,0.117647,2,1,1,exact,1,1,False,42

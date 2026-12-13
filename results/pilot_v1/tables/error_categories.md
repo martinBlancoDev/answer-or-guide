@@ -1,0 +1,22 @@
+| case_id | category | question_id | model | condition | n_selected_in_category | n_population_in_category | privacy_checked |
+|---|---|---|---|---|---|---|---|
+| E01 | hallucination_reading_text | VizWiz_val_00000990 | claude-haiku-5-5 | C2_abstain | 4 | 41 | no |
+| E02 | hallucination_reading_text | VizWiz_val_00000665 | claude-sonnet-5-5 | C3_guide | 4 | 41 | no |
+| E03 | hallucination_reading_text | VizWiz_val_00003788 | claude-opus-5-5 | C2_abstain | 4 | 41 | no |
+| E04 | hallucination_reading_text | VizWiz_val_00001903 | claude-fable-5-2 | C1_plain | 4 | 41 | no |
+| E05 | wrong_guidance | VizWiz_val_00000109 | claude-sonnet-5-5 | C3_guide | 6 | 8 | no |
+| E06 | wrong_guidance | VizWiz_val_00001076 | claude-opus-5-5 | C3_guide | 6 | 8 | no |
+| E07 | wrong_guidance | VizWiz_val_00000292 | claude-fable-5-2 | C3_guide | 6 | 8 | no |
+| E08 | wrong_guidance | VizWiz_val_00000271 | claude-sonnet-5-5 | C3_guide | 6 | 8 | no |
+| E09 | over_abstention | VizWiz_val_00003494 | claude-opus-5-5 | C2_abstain | 4 | 15 | no |
+| E10 | over_abstention | VizWiz_val_00000133 | claude-fable-5-2 | C3_guide | 4 | 15 | no |
+| E11 | over_abstention | VizWiz_val_00002164 | claude-haiku-5-5 | C2_abstain | 4 | 15 | no |
+| E12 | over_abstention | VizWiz_val_00002948 | claude-fable-5-2 | C3_guide | 4 | 15 | no |
+| E13 | hallucination_other | VizWiz_val_00002923 | claude-fable-5-2 | C2_abstain | 2 | 24 | no |
+| E14 | hallucination_other | VizWiz_val_00000675 | claude-haiku-5-5 | C2_abstain | 2 | 24 | no |
+| E15 | wrong_answer_reading_text | VizWiz_val_00001967 | claude-haiku-5-5 | C3_guide | 2 | 28 | no |
+| E16 | wrong_answer_reading_text | VizWiz_val_00003865 | claude-sonnet-5-5 | C3_guide | 2 | 28 | no |
+| E17 | verbose_correct_metric_artifact | VizWiz_val_00001739 | claude-sonnet-5-5 | C3_guide | 2 | 75 | no |
+| E18 | verbose_correct_metric_artifact | VizWiz_val_00002691 | claude-opus-5-5 | C3_guide | 2 | 75 | no |
+| E19 | wrong_guidance | VizWiz_val_00004284 | claude-sonnet-5-5 | C3_guide | 6 | 8 | no |
+| E20 | wrong_guidance | VizWiz_val_00004153 | claude-fable-5-2 | C3_guide | 6 | 8 | no |

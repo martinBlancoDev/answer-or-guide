@@ -1,0 +1,8 @@
+metric,comparison,n,diff,diff_lo,diff_hi,p_boot
+hallucination_rate,effort high - effort low,200,0.015625,-0.0333333,0.0735568,0.77
+abstention_f1,effort high - effort low,200,0.0141538,-0.026093,0.0529991,0.514
+answerable_accuracy,effort high - effort low,200,0.0132353,0,0.0289968,0.09
+lenient_accuracy_answerable,effort high - effort low,200,0,-0.0292024,0.0289855,1
+abstention_rate,effort high - effort low,200,-0.025,-0.055,0,0.082
+guidance_micro_f1,effort high - effort low,200,-0.0029163,-0.033848,0.0326289,0.9
+assistance,effort high - effort low,200,0.0015,-0.034,0.0345,0.93

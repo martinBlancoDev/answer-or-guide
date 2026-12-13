@@ -1,0 +1,4 @@
+| comparison | system_a | system_b | model_a | condition_a | model_b | condition_b | outcome | items | n | rate_a | rate_b | diff | n_a_only | n_b_only | statistic | method | p_raw | p_holm | reject_holm_0.05 | family_size |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| effort | Sonnet 5.5 C3 effort=high | Sonnet 5.5 C3 effort=low | claude-sonnet-5-5 | C3_guide | claude-sonnet-5-5 | C3_guide | abstain_decision | all items | 200 | 0.305 | 0.330 | -0.025 [-0.055, 0.000] | 1 | 6 | 1.000 | exact | 0.125 | 0.250 | no | 2 |
+| effort | Sonnet 5.5 C3 effort=high | Sonnet 5.5 C3 effort=low | claude-sonnet-5-5 | C3_guide | claude-sonnet-5-5 | C3_guide | correct (vqa_acc>=0.5) | answerable items | 136 | 0.441 | 0.419 | 0.022 [0.000, 0.051] | 3 | 0 | 0.000 | exact | 0.250 | 0.250 | no | 2 |
