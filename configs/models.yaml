@@ -1,0 +1,228 @@
+# configs/models.yaml — model + pricing + harness settings (Track B, Sprint 2).
+#
+# SOURCES (all fetched / read on 2026-12-13; re-check before the full run):
+#   [SKILL]   claude-api skill (Claude Code bundled skill 2.1.330): SKILL.md "Current Models",
+#             shared/models.md, shared/model-migration.md (Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable 5.2 sections).
+#   [PRICING] https://platform.claude.com/docs/en/about-claude/pricing.md
+#             ("Model pricing" table, "Batch processing" table, "Long context pricing").
+#   [EFFORT]  https://platform.claude.com/docs/en/build-with-claude/effort.md
+#   [VISION]  https://platform.claude.com/docs/en/build-with-claude/vision.md ("Resolution and token cost", "Request limits").
+#   [BATCH]   https://platform.claude.com/docs/en/build-with-claude/batch-processing.md ("Batch limitations", custom_id rules).
+#   [SDK]     installed `anthropic` 2.20.0: anthropic/types/usage.py + output_tokens_details.py
+#             -> `usage.output_tokens` is "the inclusive, authoritative total used for billing";
+#                `usage.output_tokens_details.thinking_tokens` is the reasoning part of it (always <= output_tokens).
+#             => cost = input_tokens * input_price + output_tokens * output_price. Thinking is NOT added again.
+#   [PLAN]    A1_AnswerOrGuide_ClaudeCode.md (Sprint 2): effort "low" for all four, MAX_USD=120, cut order.
+#   [ASSUMPTION] = a number we made up for *estimates only* (dry runs, projections). Never used for billing.
+
+# ---------------------------------------------------------------------------------------------
+# Defaults shared by every Claude model
+# ---------------------------------------------------------------------------------------------
+defaults:
+  # [PLAN] same reasoning effort for all four Claude models. [EFFORT] set via `output_config.effort`.
+  # RQ5 ablation overrides this to "high" for claude-sonnet-5-5 only (runner/batch --effort high).
+  effort: low
+  # [SKILL]/[EFFORT] thinking is adaptive on all four models:
+  #   - Opus 5.5 and Fable 5.2: thinking is always on; {"type":"disabled"} or budget_tokens -> HTTP 400.
+  #   - Sonnet 5.5: adaptive by default; "disabled" -> 400 (only "between_tools" turns it off).
+  #   - Haiku 5.5: adaptive by default; "disabled" accepted only at effort <= high.
+  # We send {"type": "adaptive"} explicitly to every model (equivalent to omitting it) so all four run
+  # the same thinking mode and the ONLY knob is `effort`. Thinking text is "omitted" by default (we do
+  # not need it); thinking is still generated and billed, and counted in usage.output_tokens_details.
+  thinking: adaptive
+  # max_tokens is a hard cap on thinking + visible text ([EFFORT]: "Thinking counts toward max_tokens").
+  # It is NOT what we pay (we pay actual usage); it is only used (a) as the API cap and (b) for the
+  # worst-case per-call budget guard. [SKILL]: ~16000 is the safe ceiling for NON-streaming requests.
+  max_tokens:
+    low: 8192
+    medium: 8192
+    high: 16000
+  # Not sent on purpose (documented choices):
+  #   - temperature/top_p/top_k: rejected (400) on these models [SKILL Thinking & Effort table].
+  #   - server-side `fallbacks`: would silently answer with a DIFFERENT model on a refusal, which would
+  #     contaminate a per-model comparison; also rejected by the Batches API [BATCH]. Refusals are kept
+  #     as data (record.meta.stop_reason == "refusal").
+  #   - prompt caching: each request has a unique image; the shared system prompt is far below the
+  #     minimum cacheable prefix, so caching would only add write surcharges.
+  # [VISION] optional guard: ask the API to reject (400) instead of silently downscaling an oversized image.
+  # Our images are <= 1024 px (below every model's limit), so it never triggers; kept off to keep the
+  # request shape minimal. Set true to enforce "model sees exactly our pixels".
+  oversized_image_error: false
+  request_timeout_s: 600          # [SKILL] SDK default is 10 min.
+
+# Exponential backoff for 429 / 5xx / 529 overloaded / connection errors (our own loop; SDK retries disabled
+# with max_retries=0 so every attempt is logged and the budget guard runs before each attempt).
+retry:
+  max_attempts: 6                 # 1 try + 5 retries
+  base_delay_s: 2.0               # delay = min(max_delay, base * 2**attempt) + uniform(0, jitter)
+  max_delay_s: 60.0
+  jitter_s: 1.0
+  respect_retry_after: true       # use the `retry-after` header when the server sends one
+
+# ---------------------------------------------------------------------------------------------
+# Image preprocessing (src/images.py). Directory comes from configs/paths.yaml (layout.preprocessed).
+# ---------------------------------------------------------------------------------------------
+images:
+  max_long_edge: 1024             # [PLAN] every model gets the same <=1024 px image
+  resample: LANCZOS
+  format: JPEG
+  jpeg_quality: 90
+  jpeg_subsampling: "4:2:0"
+  # EXIF orientation policy (see docs/learning/B_harness.md "Images"):
+  #   "ignore"    -> keep the STORED pixel grid exactly as the camera wrote it, drop all metadata (EXIF incl.
+  #                  orientation + GPS, ICC). Default: we never "fix" rotation, so the ROT flaw stays visible,
+  #                  and every model (API or llama.cpp) decodes identical pixels regardless of how its
+  #                  decoder treats EXIF.
+  #   "transpose" -> apply the EXIF orientation tag first (what most browsers display). Uses a separate cache
+  #                  dir (<preprocessed>_exif_transposed) so the two policies can never mix.
+  # Evidence (2026-12-13, eval.json): 131/1500 images have tag 6, all stored landscape; crowd ROT_present = 64.9%
+  # for them vs 13.5% otherwise -> annotators saw the stored grid, so "ignore" matches the labels.
+  # Reproduce: `uv run python -m src.images audit --split eval.json`.
+  exif_orientation: ignore
+  # [VISION] visual tokens = ceil(w/28) * ceil(h/28). Claude 4.7+ models (all four here) are in the
+  # "high-resolution" tier: max long edge 2576 px, max 4784 visual tokens; images above that are downscaled
+  # server-side. A 1024x768 image = 37*28 = 1036 tokens < 4784, so no server-side resize ever happens.
+  patch_px: 28
+  api_max_long_edge: 2576         # [VISION] high-resolution tier
+  api_max_visual_tokens: 4784     # [VISION]
+  api_max_image_bytes_base64: 10000000   # [VISION] "10 MB (base64-encoded) on the Claude API" [VERIFY MB = 10^6 or 2^20; we stay far below]
+
+# ---------------------------------------------------------------------------------------------
+# Message Batches API (src/batch.py)
+# ---------------------------------------------------------------------------------------------
+batch:
+  max_requests_per_batch: 100000  # [BATCH] "limited to either 100,000 Message requests or 256 MB"
+  max_batch_bytes: 256000000      # [BATCH] 256 MB [VERIFY whether MB = 10^6 or 2^20 -> we use 10^6 and a margin]
+  safety_fraction: 0.85           # split at 85% of the byte limit (JSON framing overhead, MB ambiguity)
+  custom_id_pattern: "^[a-zA-Z0-9_-]{1,64}$"   # [BATCH] custom_id rule
+  poll_interval_s: 60
+  # Policy (not a fact): while a batch is open we RESERVE estimate x reserve_factor against MAX_USD,
+  # because the real usage is only known when results are downloaded.
+  reserve_factor: 1.25
+  # [BATCH] results within 24 h (else "expired"), kept 29 days, returned in ANY order (match by custom_id).
+  # errored / canceled / expired results are not billed.
+
+# ---------------------------------------------------------------------------------------------
+# Models
+# pricing: USD per million tokens (MTok). batch_* = Message Batches API price (50% off) [PRICING].
+# ---------------------------------------------------------------------------------------------
+models:
+  claude-haiku-5-5:                 # [SKILL] model id confirmed (models.md "Current Models")
+    provider: anthropic
+    client: src.models.claude.ClaudeClient
+    display_name: Claude Haiku 5.5
+    size_rank: 1
+    pricing:                        # [PRICING] "Claude Haiku 5.5 (for prompts up to 100,000 tokens)"
+      input: 0.10
+      output: 0.50
+      batch_input: 0.05
+      batch_output: 0.25
+      cache_read: 0.01
+      cache_write_5m: 0.125
+      long_context:                 # [PRICING] "for prompts over 100,000 tokens" (prompt = input + cache read + cache write)
+        threshold_prompt_tokens: 100000
+        input: 0.50
+        output: 2.50
+        batch_input: 0.25
+        batch_output: 1.25
+        cache_read: 0.05
+        cache_write_5m: 0.625
+    effort_levels: [low, medium, high, xhigh, max]   # [EFFORT]; API default "medium"
+  claude-sonnet-5-5:                # [SKILL] model id confirmed
+    provider: anthropic
+    client: src.models.claude.ClaudeClient
+    display_name: Claude Sonnet 5.5
+    size_rank: 2
+    pricing:                        # [PRICING]
+      input: 2.00
+      output: 10.00
+      batch_input: 1.00
+      batch_output: 5.00
+      cache_read: 0.10
+      cache_write_5m: 2.50
+    effort_levels: [low, medium, high, xhigh, max]   # [EFFORT]; API default "high" (levels recalibrated vs Sonnet 5)
+  claude-opus-5-5:                  # [SKILL] model id confirmed
+    provider: anthropic
+    client: src.models.claude.ClaudeClient
+    display_name: Claude Opus 5.5
+    size_rank: 3
+    pricing:                        # [PRICING]
+      input: 4.00
+      output: 20.00
+      batch_input: 2.00
+      batch_output: 10.00
+      cache_read: 0.20
+      cache_write_5m: 5.00
+    effort_levels: [low, medium, high, xhigh, max]   # [EFFORT]; API default "medium"
+  claude-fable-5-2:                 # [SKILL] model id confirmed
+    provider: anthropic
+    client: src.models.claude.ClaudeClient
+    display_name: Claude Fable 5.2
+    size_rank: 4
+    pricing:                        # [PRICING]
+      input: 8.00
+      output: 40.00
+      batch_input: 4.00
+      batch_output: 20.00
+      cache_read: 0.20
+      cache_write_5m: 10.00
+    effort_levels: [low, medium, high, xhigh, max]   # [EFFORT]; API default "high"
+    # [SKILL] Fable 5.2 is a "Covered Model": requires 30-day data retention; an org under zero-data-retention
+    # gets 400 invalid_request_error. [VERIFY] the user's org is not ZDR (a 1-item pilot call will tell).
+  lfm2.5-vl-1.6b:                   # local, on-device model (Track D owns the client + its own config)
+    provider: local
+    client: src.models.llama_local.LlamaLocalClient   # loaded lazily; may not exist yet
+    client_kwargs: {}               # [VERIFY with Track D] constructor arguments of LlamaLocalClient
+    display_name: LFM2.5-VL-1.6B (llama.cpp, local CPU)
+    size_rank: 0
+    effort: null                    # no reasoning-effort knob; cache key uses "none"
+    pricing: {input: 0.0, output: 0.0, batch_input: 0.0, batch_output: 0.0, cache_read: 0.0, cache_write_5m: 0.0}
+
+# ---------------------------------------------------------------------------------------------
+# Cost estimation BEFORE any data is cached (dry runs). Every number below is an [ASSUMPTION];
+# once the pilot has cached real usage, estimates switch to the measured means automatically.
+# ---------------------------------------------------------------------------------------------
+estimation:
+  min_measured_items: 5           # use measured cache means once >= this many successes exist
+  text_chars_per_token: 3.0       # [ASSUMPTION] conservative (English ~4 chars/token; new tokenizer ~30% more tokens)
+  request_overhead_tokens: 30     # [ASSUMPTION] role/format tokens per request
+  default_image_wh: [1024, 768]   # [ASSUMPTION] when the image file is not available locally (=1036 visual tokens)
+  assumed_prompt_chars:           # [ASSUMPTION] used only if src.prompts (Track C) is not importable yet
+    C1_plain: 400
+    C2_abstain: 1200
+    C3_guide: 2200
+  assumed_output_tokens:          # [ASSUMPTION] visible answer tokens per condition (excl. thinking)
+    C1_plain: 60
+    C2_abstain: 90
+    C3_guide: 140
+  assumed_thinking_tokens:        # [ASSUMPTION] thinking tokens per call by effort
+    low: 300
+    medium: 800
+    high: 2000
+  high_effort_thinking_multiplier: 4.0   # [ASSUMPTION] high vs low thinking, when no high-effort data is cached
+
+# ---------------------------------------------------------------------------------------------
+# Experiment plan used by `runner --project-costs` [PLAN]
+# ---------------------------------------------------------------------------------------------
+plan:
+  full_run:
+    split: eval.json
+    n_items_fallback: 1500        # [PLAN] N=1500 if data/splits/eval.json does not exist yet
+    conditions: [C1_plain, C2_abstain, C3_guide]
+    models: [claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5, claude-fable-5-2]
+    pricing: batch                # full runs use the Message Batches API
+  ablation:                       # RQ5
+    model: claude-sonnet-5-5
+    condition: C3_guide
+    efforts: [low, high]
+    n_items: 200
+    split: ablation_200.json      # Track A; checked 2026-12-13: 200 ids, subset of eval.json
+    # The ablation items are a subset of eval, so the effort=low half is already paid by the main run
+    # (identical cache key). Set false if the ablation ever uses items outside eval.
+    low_reuses_main_run: true
+    pricing: batch
+  cuts:                           # [PLAN] applied in this order until spent + projected <= MAX_USD
+    - {name: "Fable 5.2 -> 500 items", target: full_run, model: claude-fable-5-2, n_items: 500, split: eval_500.json}
+    - {name: "Opus 5.5 -> 500 items", target: full_run, model: claude-opus-5-5, n_items: 500, split: eval_500.json}
+    - {name: "effort ablation -> 100 items", target: ablation, n_items: 100, split: ablation_100.json}
+  # Pilot (sync): data/splits/pilot.json = 50 items drawn from dev.json (Track A), disjoint from eval.

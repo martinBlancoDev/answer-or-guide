@@ -1,0 +1,569 @@
+% =====================================================================================
+% references.bib -- Answer or Guide? (Track E, literature verification, 2026-12-13)
+% =====================================================================================
+% Every entry was checked against an authoritative source. The line above each entry
+% says which one:
+%   % verified: <URL>            metadata (authors in order, title, venue, year, pages/DOI)
+%                                  matched the publisher / proceedings / registry record
+%   % [VERIFY] <reason>           kept, but something could not be confirmed at the source
+%
+% Sources used: Crossref DOI records (via https://doi.org content negotiation and
+% api.crossref.org), CVF Open Access, ACL Anthology, OpenReview, arXiv, PMLR, NeurIPS
+% proceedings, USENIX, Springer, Hugging Face, GitHub, official product/docs pages.
+% Not reachable from this machine: DBLP (Anubis bot-check), ACM DL (HTTP 403), JSTOR
+% (client challenge). For ACM papers the DOI record from Crossref (deposited by ACM) was used
+% instead; ACM article numbers are therefore missing (numpages is given instead), except
+% for TOCHI 2014 (article 25, see its comment).
+%
+% Key convention: <firstauthor><year><shortname>. shortname = the dataset / method / system
+% name if the paper introduces one (vizwiz, pope, siglip, ...), else the first significant
+% word of the title. Page numbers for CVF papers are the IEEE Xplore pages that go with the
+% IEEE DOI (CVF Open Access PDFs use a different pagination; see SigLIP comment).
+%
+% Tiers (recommendation for the 4-6 page paper; uncited entries do not print anyway):
+%   CORE      cite in the paper
+%   OPTIONAL  verified, useful if space allows or if a reviewer asks
+% =====================================================================================
+
+
+% -------------------------------------------------------------------------------------
+% 1. VizWiz: datasets and origins
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content_cvpr_2018/html/Gurari_VizWiz_Grand_Challenge_CVPR_2018_paper.html  + https://doi.org/10.1109/CVPR.2018.00380
+@inproceedings{gurari2018vizwiz,
+  author    = {Gurari, Danna and Li, Qing and Stangl, Abigale J. and Guo, Anhong and Lin, Chi and Grauman, Kristen and Luo, Jiebo and Bigham, Jeffrey P.},
+  title     = {{VizWiz} Grand Challenge: Answering Visual Questions from Blind People},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2018},
+  pages     = {3608--3617},
+  publisher = {IEEE},
+  doi       = {10.1109/CVPR.2018.00380}
+}
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content_CVPR_2020/html/Chiu_Assessing_Image_Quality_Issues_for_Real-World_Problems_CVPR_2020_paper.html  + https://doi.org/10.1109/CVPR42600.2020.00370
+% note: introduces VizWiz-QualityIssues (39,181 images; 5 crowdworkers per image; a label counts as
+%       valid if at least 2 of 5 workers chose it -- Sec. 3.1 of the paper).
+@inproceedings{chiu2020qualityissues,
+  author    = {Chiu, Tai-Yin and Zhao, Yinan and Gurari, Danna},
+  title     = {Assessing Image Quality Issues for Real-World Problems},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2020},
+  pages     = {3643--3653},
+  publisher = {IEEE},
+  doi       = {10.1109/CVPR42600.2020.00370}
+}
+
+% tier: CORE
+% verified: https://openreview.net/forum?id=z7FvXbyyrM  (venueid colmweb.org/COLM/2024/Conference; arXiv:2408.06303 comment "COLM 2024 Oral Spotlight")
+% DISCREPANCY with PROJECT_BRIEF.md: the brief says "COLM 2025"; the paper appeared at COLM 2024
+%   (the First Conference on Language Modeling). Authors are 8 (brief: "Huh et al." -- OK).
+@inproceedings{huh2024vizwizlf,
+  author    = {Huh, Mina and Xu, Fangyuan and Peng, Yi-Hao and Chen, Chongyan and Murugu, Hansika and Gurari, Danna and Choi, Eunsol and Pavel, Amy},
+  title     = {Long-Form Answers to Visual Questions from Blind and Low Vision People},
+  booktitle = {Proceedings of the First Conference on Language Modeling (COLM)},
+  year      = {2024},
+  url       = {https://openreview.net/forum?id=z7FvXbyyrM}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1145/1866029.1866080  (Crossref record deposited by ACM)
+% note: the ACM record spells the 10th author "Samual White" (the same person is "Samuel White" in
+%       jayant2011supporting); kept as in the publisher record. The ACM proceedings title reads
+%       "23nd" in the record; written "23rd" here.
+@inproceedings{bigham2010vizwiz,
+  author    = {Bigham, Jeffrey P. and Jayant, Chandrika and Ji, Hanjie and Little, Greg and Miller, Andrew and Miller, Robert C. and Miller, Robin and Tatarowicz, Aubrey and White, Brandyn and White, Samual and Yeh, Tom},
+  title     = {{VizWiz}: Nearly Real-Time Answers to Visual Questions},
+  booktitle = {Proceedings of the 23rd Annual ACM Symposium on User Interface Software and Technology},
+  series    = {UIST '10},
+  year      = {2010},
+  pages     = {333--342},
+  location  = {New York, New York, USA},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/1866029.1866080}
+}
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content_iccv_2015/html/Antol_VQA_Visual_Question_ICCV_2015_paper.html  + https://doi.org/10.1109/ICCV.2015.279
+% note: defines the accuracy min(#humans that gave the answer / 3, 1) and, in footnote 2, averaging
+%       over all (10 choose 9) subsets of annotators -- so VQA v2 (Goyal et al. 2017) is not needed
+%       for the metric definition.
+@inproceedings{antol2015vqa,
+  author    = {Antol, Stanislaw and Agrawal, Aishwarya and Lu, Jiasen and Mitchell, Margaret and Batra, Dhruv and Zitnick, C. Lawrence and Parikh, Devi},
+  title     = {{VQA}: Visual Question Answering},
+  booktitle = {Proceedings of the IEEE International Conference on Computer Vision (ICCV)},
+  year      = {2015},
+  pages     = {2425--2433},
+  publisher = {IEEE},
+  doi       = {10.1109/ICCV.2015.279}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 2. Privacy (ethics section; motivation for on-device models)
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content_CVPR_2019/html/Gurari_VizWiz-Priv_A_Dataset_for_Recognizing_the_Presence_and_Purpose_of_CVPR_2019_paper.html  + https://doi.org/10.1109/CVPR.2019.00103
+@inproceedings{gurari2019vizwizpriv,
+  author    = {Gurari, Danna and Li, Qing and Lin, Chi and Zhao, Yinan and Guo, Anhong and Stangl, Abigale and Bigham, Jeffrey P.},
+  title     = {{VizWiz-Priv}: A Dataset for Recognizing the Presence and Purpose of Private Visual Information in Images Taken by Blind People},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2019},
+  pages     = {939--948},
+  publisher = {IEEE},
+  doi       = {10.1109/CVPR.2019.00103}
+}
+
+% tier: CORE
+% verified: https://www.usenix.org/conference/usenixsecurity20/presentation/akter  (USENIX has no DOIs)
+@inproceedings{akter2020uncomfortable,
+  author    = {Akter, Taslima and Dosono, Bryan and Ahmed, Tousif and Kapadia, Apu and Semaan, Bryan},
+  title     = {``{I} am uncomfortable sharing what {I} can't see'': Privacy Concerns of the Visually Impaired with Camera Based Assistive Applications},
+  booktitle = {29th USENIX Security Symposium (USENIX Security 20)},
+  year      = {2020},
+  pages     = {1929--1948},
+  publisher = {USENIX Association},
+  isbn      = {978-1-939133-17-5},
+  url       = {https://www.usenix.org/conference/usenixsecurity20/presentation/akter}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 3. Abstention / unanswerable questions
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://doi.org/10.1007/978-3-031-20059-5_9  (Springer; LNCS volume 13696 from https://link.springer.com/chapter/10.1007/978-3-031-20059-5_9)
+@inproceedings{whitehead2022reliable,
+  author    = {Whitehead, Spencer and Petryk, Suzanne and Shakib, Vedaad and Gonzalez, Joseph and Darrell, Trevor and Rohrbach, Anna and Rohrbach, Marcus},
+  title     = {Reliable Visual Question Answering: Abstain Rather Than Answer Incorrectly},
+  booktitle = {Computer Vision -- ECCV 2022},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13696},
+  year      = {2022},
+  pages     = {148--166},
+  publisher = {Springer Nature Switzerland},
+  address   = {Cham},
+  doi       = {10.1007/978-3-031-20059-5_9}
+}
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content/CVPR2024/html/Liu_Improved_Baselines_with_Visual_Instruction_Tuning_CVPR_2024_paper.html  + https://doi.org/10.1109/CVPR52733.2024.02484
+% note: LLaVA-1.5. Sec. 4.3 reports that a format prompt telling the model to answer "Unanswerable"
+%       when information is insufficient raises that output on unanswerable VizWiz questions from
+%       11.1% to 67.8% -- direct precedent for our C2 Abstain prompt (RQ2).
+%       CVF pagination is 26296--26306; IEEE pagination (used here, matches the DOI) is 26286--26296.
+@inproceedings{liu2024llava15,
+  author    = {Liu, Haotian and Li, Chunyuan and Li, Yuheng and Lee, Yong Jae},
+  title     = {Improved Baselines with Visual Instruction Tuning},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2024},
+  pages     = {26286--26296},
+  publisher = {IEEE},
+  doi       = {10.1109/CVPR52733.2024.02484}
+}
+
+% tier: OPTIONAL
+% verified: https://aclanthology.org/2025.acl-long.326/
+@inproceedings{miyai2025upd,
+  author    = {Miyai, Atsuyuki and Yang, Jingkang and Zhang, Jingyang and Ming, Yifei and Yu, Qing and Irie, Go and Li, Yixuan and Li, Hai Helen and Liu, Ziwei and Aizawa, Kiyoharu},
+  title     = {Unsolvable Problem Detection: Robust Understanding Evaluation for Large Multimodal Models},
+  booktitle = {Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  year      = {2025},
+  pages     = {6497--6540},
+  address   = {Vienna, Austria},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2025.acl-long.326}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 4. Hallucination and low-level perception in VLMs
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://aclanthology.org/2023.emnlp-main.20/
+@inproceedings{li2023pope,
+  author    = {Li, Yifan and Du, Yifan and Zhou, Kun and Wang, Jinpeng and Zhao, Wayne Xin and Wen, Ji-Rong},
+  title     = {Evaluating Object Hallucination in Large Vision-Language Models},
+  booktitle = {Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing},
+  year      = {2023},
+  pages     = {292--305},
+  address   = {Singapore},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/2023.emnlp-main.20}
+}
+
+% tier: OPTIONAL
+% verified: https://aclanthology.org/D18-1437/
+@inproceedings{rohrbach2018chair,
+  author    = {Rohrbach, Anna and Hendricks, Lisa Anne and Burns, Kaylee and Darrell, Trevor and Saenko, Kate},
+  title     = {Object Hallucination in Image Captioning},
+  booktitle = {Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing},
+  year      = {2018},
+  pages     = {4035--4045},
+  address   = {Brussels, Belgium},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/v1/D18-1437}
+}
+
+% tier: CORE (for RQ3: can VLMs perceive blur/exposure-type flaws at all?)
+% verified: https://openreview.net/forum?id=0V5TVt9bk0  (venueid ICLR.cc/2024/Conference, "ICLR 2024 spotlight")
+@inproceedings{wu2024qbench,
+  author    = {Wu, Haoning and Zhang, Zicheng and Zhang, Erli and Chen, Chaofeng and Liao, Liang and Wang, Annan and Li, Chunyi and Sun, Wenxiu and Yan, Qiong and Zhai, Guangtao and Lin, Weisi},
+  title     = {{Q-Bench}: A Benchmark for General-Purpose Foundation Models on Low-level Vision},
+  booktitle = {The Twelfth International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://openreview.net/forum?id=0V5TVt9bk0}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 5. Helping blind people take (or retake) usable photos
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://doi.org/10.1145/2049536.2049573  (Crossref record deposited by ACM)
+@inproceedings{jayant2011supporting,
+  author    = {Jayant, Chandrika and Ji, Hanjie and White, Samuel and Bigham, Jeffrey P.},
+  title     = {Supporting Blind Photography},
+  booktitle = {Proceedings of the 13th International ACM SIGACCESS Conference on Computers and Accessibility},
+  series    = {ASSETS '11},
+  year      = {2011},
+  pages     = {203--210},
+  location  = {Dundee, Scotland, UK},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/2049536.2049573}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1145/2651380  (Crossref: TOCHI 21(5), 29 pages)
+% note: article number 25 taken from the ACM-formatted author copy
+%       https://publications.ri.cmu.edu/storage/publications/pub_files/2014/0/a25-vazquez.pdf
+%       (ACM DL itself returned HTTP 403). The earlier ASSETS '12 version is
+%       doi:10.1145/2384916.2384934 (pp. 95--102) if you prefer the conference paper.
+@article{vazquez2014assisted,
+  author    = {V{\'a}zquez, Marynel and Steinfeld, Aaron},
+  title     = {An Assisted Photography Framework to Help Visually Impaired Users Properly Aim a Camera},
+  journal   = {ACM Transactions on Computer-Human Interaction},
+  volume    = {21},
+  number    = {5},
+  articleno = {25},
+  numpages  = {29},
+  year      = {2014},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/2651380}
+}
+
+% tier: OPTIONAL
+% verified: https://doi.org/10.1145/3517428.3544824  (Crossref record deposited by ACM; article number not available)
+@inproceedings{hong2022blind,
+  author    = {Hong, Jonggi and Gandhi, Jaina and Mensah, Ernest Essuah and Zeraati, Farnaz Zamiri and Jarjue, Ebrima and Lee, Kyungjun and Kacorri, Hernisa},
+  title     = {Blind Users Accessing Their Training Images in Teachable Object Recognizers},
+  booktitle = {Proceedings of the 24th International ACM SIGACCESS Conference on Computers and Accessibility},
+  series    = {ASSETS '22},
+  year      = {2022},
+  numpages  = {18},
+  location  = {Athens, Greece},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3517428.3544824}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1109/TIP.2023.3282067  (Crossref record deposited by IEEE)
+@article{mandal2023helping,
+  author    = {Mandal, Maniratnam and Ghadiyaram, Deepti and Gurari, Danna and Bovik, Alan C.},
+  title     = {Helping Visually Impaired People Take Better Quality Pictures},
+  journal   = {IEEE Transactions on Image Processing},
+  volume    = {32},
+  pages     = {3873--3884},
+  year      = {2023},
+  doi       = {10.1109/TIP.2023.3282067}
+}
+
+% tier: CORE (closest prior work to our C4 router -- see docs/related_work_notes.md)
+% verified: https://doi.org/10.1109/HONET56683.2022.10019010  + arXiv:2211.09427
+@inproceedings{ohata2022pinf,
+  author    = {Ohata, Kazuya and Kitada, Shunsuke and Iyatomi, Hitoshi},
+  title     = {Feedback is Needed for Retakes: An Explainable Poor Image Notification Framework for the Visually Impaired},
+  booktitle = {2022 IEEE 19th International Conference on Smart Communities: Improving Quality of Life Using ICT, IoT and AI (HONET)},
+  year      = {2022},
+  pages     = {166--171},
+  publisher = {IEEE},
+  doi       = {10.1109/HONET56683.2022.10019010}
+}
+
+% tier: CORE (closest prior work to our C3 Guide condition -- see docs/related_work_notes.md)
+% verified: https://proceedings.neurips.cc/paper_files/paper/2024/hash/efe4e50d492fedc0dfd2959f3320a974-Abstract-Conference.html
+@inproceedings{liu2024rightthisway,
+  author    = {Liu, Li and Yang, Diji and Zhong, Sijia and Tholeti, Kalyana Suma Sree and Ding, Lei and Zhang, Yi and Gilpin, Leilani H.},
+  title     = {Right this way: Can {VLMs} Guide Us to See More to Answer Questions?},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {37},
+  pages     = {132946--132976},
+  year      = {2024},
+  publisher = {Curran Associates, Inc.},
+  doi       = {10.52202/079017-4226}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1109/FMSys62467.2024.00010  + arXiv:2404.02508 (comment: accepted to FMSys 2024)
+@inproceedings{yang2024viassist,
+  author    = {Yang, Bufang and He, Lixing and Liu, Kaiwei and Yan, Zhenyu},
+  title     = {{VIAssist}: Adapting Multi-Modal Large Language Models for Users with Visual Impairments},
+  booktitle = {2024 IEEE International Workshop on Foundation Models for Cyber-Physical Systems \& Internet of Things (FMSys)},
+  year      = {2024},
+  pages     = {32--37},
+  publisher = {IEEE},
+  doi       = {10.1109/FMSys62467.2024.00010}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1145/3772318.3791309  (Crossref record deposited by ACM) + arXiv:2511.08917 (comment: CHI 2026, Honorable Mention)
+@inproceedings{garg2026trained,
+  author    = {Garg, Kapil and Tang, Xinru and Heo, Jimin and Morgan, Dwayne R. and Gergle, Darren and Sudderth, Erik B. and Piper, Anne Marie},
+  title     = {``It's trained by non-disabled people'': Evaluating How Image Quality Affects Product Captioning with Vision-Language Models},
+  booktitle = {Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems},
+  series    = {CHI '26},
+  year      = {2026},
+  numpages  = {27},
+  location  = {Barcelona, Spain},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3772318.3791309}
+}
+
+% tier: OPTIONAL (3-page adjunct/demo paper)
+% verified: https://doi.org/10.1145/3746058.3758401  (Crossref record deposited by ACM)
+@inproceedings{rahman2025customsight,
+  author    = {Rahman, Adil and Khan, Rifat Rahman and Hong, Jonggi and Valencia, Stephanie and Heo, Seongkook},
+  title     = {{CustomSight}: Enhancing {LLM}-Powered Visual Assistance for Blind Individuals using Goal-Directed Dynamic Filters},
+  booktitle = {Adjunct Proceedings of the 38th Annual ACM Symposium on User Interface Software and Technology},
+  series    = {UIST Adjunct '25},
+  year      = {2025},
+  numpages  = {3},
+  location  = {Busan, Republic of Korea},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3746058.3758401}
+}
+
+% tier: OPTIONAL -- CONCURRENT, NOT PEER-REVIEWED (course project, repo created 2026-12-11).
+% verified: https://github.com/AG-AGENT47/answer-or-retake-cs771  (README + GitHub API: created 2026-12-11T03:22Z, MIT license)
+% Cite only if you decide to acknowledge concurrent work; it overlaps heavily with our C4 router.
+@misc{garg2026answerorretake,
+  author       = {Garg, Avyakt and Chandak, Hemant and Mehta, Maithil},
+  title        = {Answer or Retake? {L}ow-compute Answerability and Actionable Photo Feedback for Visual Assistance of Blind Users},
+  year         = {2026},
+  howpublished = {\url{https://github.com/AG-AGENT47/answer-or-retake-cs771}},
+  note         = {Course project, BMI/CS 771, University of Wisconsin--Madison, Fall 2026. Not peer-reviewed},
+  lastaccessed = {2026-12-13}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 6. Assistive VQA apps and studies of them
+% -------------------------------------------------------------------------------------
+
+% tier: CORE (official product page)
+% verified: https://www.bemyeyes.com/bme-ai/  (official Be My Eyes page; https://www.bemyeyes.com/be-my-ai/ redirects here)
+% note: the page names no underlying model. The official launch post (https://www.bemyeyes.com/blog/introducing-be-my-ai/,
+%       dated 2023-08-07) says Be My AI is "powered by ... OpenAI's GPT-4"; that is a company blog post, not peer-reviewed.
+@misc{bemyeyes2026bemyai,
+  author       = {{Be My Eyes}},
+  title        = {Be My {AI}},
+  howpublished = {\url{https://www.bemyeyes.com/bme-ai/}},
+  year         = {2026},
+  note         = {Official product page},
+  lastaccessed = {2026-12-13}
+}
+
+% tier: CORE (official product page)
+% verified: https://www.seeingai.com/  (official site; the Google Play link on it uses package id com.microsoft.seeingai)
+@misc{microsoft2026seeingai,
+  author       = {{Microsoft}},
+  title        = {Seeing {AI}},
+  howpublished = {\url{https://www.seeingai.com/}},
+  year         = {2026},
+  note         = {Official product page},
+  lastaccessed = {2026-12-13}
+}
+
+% tier: CORE (peer-reviewed study of Be My AI)
+% verified: https://doi.org/10.1145/3706598.3714210  (Crossref record deposited by ACM)
+@inproceedings{xie2025beyond,
+  author    = {Xie, Jingyi and Yu, Rui and Zhang, He and Billah, Syed Masum and Lee, Sooyeon and Carroll, John M.},
+  title     = {Beyond Visual Perception: Insights from Smartphone Interaction of Visually Impaired Users with Large Multimodal Models},
+  booktitle = {Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems},
+  series    = {CHI '25},
+  year      = {2025},
+  numpages  = {17},
+  location  = {Yokohama, Japan},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3706598.3714210}
+}
+
+% tier: CORE (small on-device VLM for BLV users -- bears on our "on-device" claim)
+% verified: https://aclanthology.org/2026.emnlp-main.2273/
+% note: ACL Anthology lists the 4th author as "Subh Kasyap"; arXiv:2609.28757 lists "Shubh Kashyap".
+%       Kept the published (Anthology) form. The DOI string is as given by the Anthology.
+@inproceedings{choudhary2026smolvlblv,
+  author    = {Choudhary, Rishabh and Raj, Shreyansh and Goyal, Umesh and Kasyap, Subh and Kumar, Shrestha and Jena, Sushovan and Kumar, Komal and Cholakkal, Hisham and Nigam, Aditya},
+  title     = {Small yet Assistive: Spatially-Aware Post-Training for Low Vision},
+  booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing},
+  year      = {2026},
+  pages     = {51690--51703},
+  address   = {Budapest, Hungary},
+  publisher = {Association for Computational Linguistics},
+  doi       = {10.18653/2026.emnlp-main.2273}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 7. Methods: image encoders, probes, statistics
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://proceedings.mlr.press/v139/radford21a.html
+@inproceedings{radford2021clip,
+  author    = {Radford, Alec and Kim, Jong Wook and Hallacy, Chris and Ramesh, Aditya and Goh, Gabriel and Agarwal, Sandhini and Sastry, Girish and Askell, Amanda and Mishkin, Pamela and Clark, Jack and Krueger, Gretchen and Sutskever, Ilya},
+  title     = {Learning Transferable Visual Models From Natural Language Supervision},
+  booktitle = {Proceedings of the 38th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {139},
+  editor    = {Meila, Marina and Zhang, Tong},
+  pages     = {8748--8763},
+  year      = {2021},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v139/radford21a.html}
+}
+
+% tier: CORE
+% verified: https://openaccess.thecvf.com/content/ICCV2023/html/Zhai_Sigmoid_Loss_for_Language_Image_Pre-Training_ICCV_2023_paper.html  + https://doi.org/10.1109/ICCV51070.2023.01100
+% note: CVF pagination is 11975--11986; IEEE pagination (used here, matches the DOI) is 11941--11952.
+@inproceedings{zhai2023siglip,
+  author    = {Zhai, Xiaohua and Mustafa, Basil and Kolesnikov, Alexander and Beyer, Lucas},
+  title     = {Sigmoid Loss for Language Image Pre-Training},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2023},
+  pages     = {11941--11952},
+  publisher = {IEEE},
+  doi       = {10.1109/ICCV51070.2023.01100}
+}
+
+% tier: OPTIONAL (CLIP's own linear-probe evaluation, radford2021clip, may be enough)
+% verified: https://openreview.net/forum?id=HJ4-rAVtl  (ICLR 2017 workshop track; DBLP record mirrored on OpenReview: "ICLR (Workshop) 2017") + arXiv:1610.01644
+@inproceedings{alain2017probes,
+  author    = {Alain, Guillaume and Bengio, Yoshua},
+  title     = {Understanding Intermediate Layers Using Linear Classifier Probes},
+  booktitle = {5th International Conference on Learning Representations (ICLR), Workshop Track},
+  year      = {2017},
+  url       = {https://openreview.net/forum?id=HJ4-rAVtl}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1007/BF02295996  (Crossref)
+@article{mcnemar1947note,
+  author    = {McNemar, Quinn},
+  title     = {Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages},
+  journal   = {Psychometrika},
+  volume    = {12},
+  number    = {2},
+  pages     = {153--157},
+  year      = {1947},
+  doi       = {10.1007/BF02295996}
+}
+
+% tier: CORE
+% [VERIFY] JSTOR (https://www.jstor.org/stable/4615733) blocks automated access, and this article has no
+%   registered DOI (doi.org returns "DOI Not Found" for 10.2307/4615733 -- do NOT add that DOI).
+%   Author, title, journal, volume 6, pages 65--70, year 1979 confirmed via OpenAlex (W2121044470);
+%   issue number 2 only via secondary sources. A 10-second check of the JSTOR page in a browser closes this.
+@article{holm1979simple,
+  author    = {Holm, Sture},
+  title     = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal   = {Scandinavian Journal of Statistics},
+  volume    = {6},
+  number    = {2},
+  pages     = {65--70},
+  year      = {1979},
+  url       = {https://www.jstor.org/stable/4615733}
+}
+
+% tier: CORE
+% verified: https://doi.org/10.1214/aos/1176344552  (Crossref)
+@article{efron1979bootstrap,
+  author    = {Efron, Bradley},
+  title     = {Bootstrap Methods: Another Look at the Jackknife},
+  journal   = {The Annals of Statistics},
+  volume    = {7},
+  number    = {1},
+  pages     = {1--26},
+  year      = {1979},
+  doi       = {10.1214/aos/1176344552}
+}
+
+
+% -------------------------------------------------------------------------------------
+% 8. Models and software used
+% -------------------------------------------------------------------------------------
+
+% tier: CORE
+% verified: https://platform.claude.com/docs/en/models/overview  (fetched 2026-12-13; the page lists the API IDs
+%   claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5. Older docs.claude.com /
+%   docs.anthropic.com URLs redirect here.) Per-model system cards are linked from that page
+%   (https://www.anthropic.com/document/claude-{haiku,sonnet}-5-5-system-card, .../claude-opus-5-5-system-card,
+%   .../claude-fable-5-2-mythos-5-2-system-card) -- add them as separate @misc entries only if the paper cites them.
+@misc{anthropic2026models,
+  author       = {{Anthropic}},
+  title        = {Models Overview},
+  howpublished = {\url{https://platform.claude.com/docs/en/models/overview}},
+  year         = {2026},
+  note         = {Claude Platform documentation. Models used: claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5, claude-fable-5-2},
+  lastaccessed = {2026-12-13}
+}
+
+% tier: CORE
+% verified: https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B  (HF API: created 2026-01-05, license "lfm1.0" = LFM Open License v1.0;
+%   GGUF weights in https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-GGUF, incl. LFM2.5-VL-1.6B-Q4_K_M.gguf)
+@misc{liquidai2026lfm25vl,
+  author       = {{Liquid AI}},
+  title        = {{LFM2.5-VL-1.6B}},
+  howpublished = {\url{https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B}},
+  year         = {2026},
+  note         = {Hugging Face model card; quantized GGUF weights at \url{https://huggingface.co/LiquidAI/LFM2.5-VL-1.6B-GGUF}. LFM Open License v1.0},
+  lastaccessed = {2026-12-13}
+}
+
+% tier: OPTIONAL (the LFM2.5-VL model card asks to cite this report; there is no separate LFM2.5 report on arXiv as of 2026-12-13)
+% verified: https://arxiv.org/abs/2511.23404  (33 authors, listed in arXiv order; the model card's own BibTeX uses author={Liquid AI})
+@misc{amini2025lfm2,
+  author        = {Amini, Alexander and Banaszak, Anna and Benoit, Harold and B{\"o}{\"o}k, Arthur and Dakhran, Tarek and Duong, Song and Eng, Alfred and Fernandes, Fernando and H{\"a}rk{\"o}nen, Marc and Harrington, Anne and Hasani, Ramin and Karwa, Saniya and Khrustalev, Yuri and Labonne, Maxime and Lechner, Mathias and Lechner, Valentine and Lee, Simon and Li, Zetian and Loo, Noel and Marks, Jacob and Mosca, Edoardo and Paech, Samuel J. and Pak, Paul and Parnichkun, Rom N. and Quach, Alex and Rogers, Ryan and Rus, Daniela and Saxena, Nayan and Schlager, Bettina and Seyde, Tim and Smith, Jimmy T. H. and Tadimeti, Aditya and Tumma, Neehal},
+  title         = {{LFM2} Technical Report},
+  year          = {2025},
+  eprint        = {2511.23404},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2511.23404}
+}
+
+% tier: CORE
+% verified: https://github.com/ggml-org/llama.cpp  (GitHub API: repo created 2023-03-10, MIT license
+%   "Copyright (c) 2023-2026 The ggml authors"; no CITATION.cff. Tag b13186 = commit d3178706c44c,
+%   2026-12-11 -- the build used by Track D: ghcr.io/ggml-org/llama.cpp:server-b13186, configs/local_model.yaml)
+@misc{ggml2026llamacpp,
+  author       = {{The ggml authors}},
+  title        = {llama.cpp: {LLM} Inference in {C/C++}},
+  howpublished = {\url{https://github.com/ggml-org/llama.cpp}},
+  year         = {2026},
+  note         = {Open-source software, MIT license. Build b13186 (commit d3178706c44c)},
+  lastaccessed = {2026-12-13}
+}

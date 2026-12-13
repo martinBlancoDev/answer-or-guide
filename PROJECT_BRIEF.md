@@ -5,7 +5,7 @@
 **Context**
 - Photos taken by blind people are often blurred, poorly framed, too dark or too bright, or obstructed by a finger. VizWiz-VQA (Gurari et al., CVPR 2018) collects real images and spoken questions from blind users, and many of the questions cannot be answered from the image.
 - Chiu et al. (CVPR 2020, VizWiz-QualityIssues) showed that unanswerability is strongly linked to unrecognizable images, and proposed predicting *why* a question is unanswerable.
-- Huh et al. (COLM 2025, VizWiz-LF) found that VLM long-form answers often hallucinate on unanswerable questions, and evaluated abstention prompting.
+- Huh et al. (COLM 2024, VizWiz-LF) found that VLM long-form answers often hallucinate on unanswerable questions, and evaluated abstention prompting.
 - **Gap:** blind users need more than "I can't answer". They need **actionable instructions to retake the photo** ("hold steady", "move back", "remove your finger", "add light"). Today's small, **on-device** VLMs (which matter for privacy) are rarely evaluated on this.
 
 **Research questions**
