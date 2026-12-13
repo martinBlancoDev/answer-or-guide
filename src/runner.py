@@ -44,7 +44,13 @@ log = logging.getLogger("runner")
 
 MODEL_CONDITIONS = ("C1_plain", "C2_abstain", "C3_guide")  # C4_router needs no new model calls (offline)
 # Configuration problems that would fail every item: stop at once instead of continuing.
-ABORT_ERRORS = {"AuthenticationError", "PermissionDeniedError", "NotFoundError", "CredentialsError"}
+ABORT_ERRORS = {
+    "AuthenticationError",
+    "PermissionDeniedError",
+    "NotFoundError",
+    "CredentialsError",
+    "LlamaServerUnavailable",  # local llama.cpp server down: abort instead of failing every item
+}
 MAX_CONSECUTIVE_ERRORS = 5
 
 
