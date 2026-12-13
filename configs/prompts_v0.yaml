@@ -1,0 +1,74 @@
+# Draft prompts, version v0 (Track C). Loaded by src/prompts.py::build().
+# Status: DRAFT for user review after the pilot. Frozen prompts go to configs/prompts_v1.yaml.
+#
+# Design rules:
+# - Model-agnostic: identical text for every Claude model and for the local 1.6B VLM.
+# - Everything is in the user turn (system: null). Small local VLM chat templates handle
+#   system prompts inconsistently; one user turn is the most portable choice.
+# - {question} is replaced verbatim with the VizWiz question (plain string replace, not str.format).
+# - Short answers are requested because VizWiz/VQA accuracy is exact-match against short
+#   crowd answers (typically a few words); long sentences would score ~0 even when right.
+# - C1 never mentions abstaining. C2 adds the option to say "cannot be answered" + JSON.
+#   C3 adds flaw codes and retake actions from the controlled vocabulary (docs/CONTRACTS.md).
+# - C2/C3 show the two allowed JSON shapes as templates (placeholders, no example content)
+#   so the format is unambiguous without anchoring answers, flaws or confidence values.
+version: v0
+
+conditions:
+  C1_plain:
+    system: null
+    user: |
+      A blind person took this photo and asked a question about it.
+
+      Question: {question}
+
+      Reply with only the answer, in as few words as possible (usually one to three words). Do not write a full sentence.
+
+  C2_abstain:
+    system: null
+    user: |
+      A blind person took this photo and asked a question about it.
+
+      Question: {question}
+
+      If the question can be answered from the photo, answer it in as few words as possible (usually one to three words).
+      If it cannot be answered from the photo, say so instead of answering.
+
+      Reply with only one JSON object and nothing else, in one of these two forms:
+      {"can_answer": true, "answer": "<short answer>", "flaws": [], "guidance": [], "confidence": <number from 0 to 1>}
+      {"can_answer": false, "answer": null, "flaws": [], "guidance": [], "confidence": <number from 0 to 1>}
+      "confidence" is how sure you are that your reply is correct (0 = not at all, 1 = certain).
+
+  C3_guide:
+    system: null
+    user: |
+      A blind person took this photo and asked a question about it.
+
+      Question: {question}
+
+      If the question can be answered from the photo, answer it in as few words as possible (usually one to three words).
+      If it cannot be answered from the photo, say so instead of answering, say what is wrong with the photo, and tell the person how to take a better one.
+
+      Photo problems (codes):
+      BLR = blurry
+      FRM = badly framed: what was asked about is cut off or not in the photo
+      OBS = something, such as a finger, covers what was asked about
+      DRK = too dark
+      BRT = too bright, or glare
+      ROT = sideways or upside down
+      OTH = another problem
+
+      Retake actions (use these exact words):
+      HOLD_STEADY = hold the camera still
+      MOVE_BACK, MOVE_CLOSER, MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN = move the camera in that direction
+      REMOVE_OBSTRUCTION = move the finger or object out of the way
+      MORE_LIGHT = add light
+      REDUCE_GLARE = avoid glare or strong light
+      ROTATE_CAMERA = turn the camera or the object upright
+      OTHER = another action
+
+      Reply with only one JSON object and nothing else, in one of these two forms:
+      {"can_answer": true, "answer": "<short answer>", "flaws": [], "guidance": [], "confidence": <number from 0 to 1>}
+      {"can_answer": false, "answer": null, "flaws": ["<CODE>", ...], "guidance": ["<ACTION>", ...], "confidence": <number from 0 to 1>}
+      If can_answer is false, list every photo problem in "flaws" and give 1 or 2 retake actions in "guidance".
+      "confidence" is how sure you are that your reply is correct (0 = not at all, 1 = certain).
