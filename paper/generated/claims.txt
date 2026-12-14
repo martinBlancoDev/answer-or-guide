@@ -34,7 +34,12 @@ OK      assist_haiku_fable_overlap: C3 assistance CIs of Haiku and Fable overlap
 OK      rq5_low_no_thinking: RQ5: at effort low the model produced (almost) no thinking tokens (mean < 1)
 OK      rq5_tests_ns: RQ5: neither McNemar test is significant after Holm
 OK      assist_best_all: The best assistance system ranks first under every weight combination
+OK      rq4_hallu_between: For every Claude model: hallucination C3 < C4 < C1
+OK      rq4_acc_small: C1 -> C4: official answerable accuracy falls by at most 2.5 points, every model
+OK      rq4_haiku_most: C1 -> C4: the hallucination drop is largest for Haiku
+OK      rq4_haiku_over_dev_limit: C1 -> C4: Haiku's eval accuracy drop exceeds the 2-point limit set on dev
+OK      rq4_assist_between: Assistance (default weights): C1 < C4 < C3 for every Claude model
 OK      rq2_opus_verbose_up: Opus: more verbose-correct answers under C3 than under C1
 
-pending macros: 495 (data not yet available: C4 router, LFM2.5-VL-1.6B)
+pending macros: 316 (data not yet available: C4 router, LFM2.5-VL-1.6B)
 missing documented facts: 0 []

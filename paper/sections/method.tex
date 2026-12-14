@@ -72,8 +72,10 @@ pending (Section~\ref{sec:pending}).
 The router is meant to save VLM calls on photos that are clearly unusable. A frozen SigLIP
 ViT-B/16 image encoder~\cite{zhai2023siglip} (\ProbeImageSize\,px input, whole frame kept) produces a \ProbeDim-dimensional embedding. A linear probe~\cite{alain2017probes,radford2021clip} (one
 logistic regression per label, regularization chosen by \ProbeCVFolds-fold cross-validation) predicts
-\emph{unrecognizable} and the six actionable flaws. It is trained on QualityIssues images with all evaluation and
-development images removed. If $P(\text{unrecognizable}) \geq \tau$, the router returns template guidance for the one
+\emph{unrecognizable} and the six actionable flaws. It is trained on a stratified subsample of \ProbeNEmbedded{} of
+the \ProbeNPoolTotal{} QualityIssues images left after removing all evaluation and development images; on a held-out
+\ProbeNHoldout{} of them it detects \emph{unrecognizable} with AUROC \ProbeAUROCUnrec{} (macro AUROC
+\ProbeMacroAUROC{} over the seven labels). If $P(\text{unrecognizable}) \geq \tau$, the router returns template guidance for the one
 or two most confident flaws without calling a VLM; otherwise it returns the model's \Cone{} answer. Per model, $\tau$
 is tuned on the development split to maximize abstention F1, subject to losing at most \RouterMaxAccDropPts{}
 points of answerable accuracy relative to \Cone. Because \Cfour{} reuses cached \Cone{} outputs, its cost is the cost

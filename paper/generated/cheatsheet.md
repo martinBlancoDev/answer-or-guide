@@ -10,9 +10,10 @@
 | Assistance score, C3 | 0.44 | 0.45 | 0.34 | 0.46 |
 | USD per 1k queries, C3 | 0.13 | 1.92 | 4.09 | 7.59 |
 
-- Eval set: 1,500 items (1,019 answerable, 481 unanswerable); 1,000 bootstrap resamples, seed 42; McNemar + Holm over a family of 42 tests.
+- Eval set: 1,500 items (1,019 answerable, 481 unanswerable); 1,000 bootstrap resamples, seed 42; McNemar + Holm over a family of 58 tests.
 - Significant C1→C3 accuracy drop (Holm): Sonnet 5.5 and Opus 5.5.
 - RQ5 (Sonnet 5.5, n=200): hallucination 23.4% → 25.0% (Δ +1.6 pp, CI [-3.3, +7.4]); thinking tokens/query 0 → 32.
 - Pilot (prompts v0 → v1, 50 items, 12 cells): mean official answerable accuracy 26.6% → 33.2%.
 - Official metric port checked against the official VizWiz code on 219,934 cases (0 mismatches). Total API spend $59.47 (cap $120).
-- Pending: C4 router (RQ4) and the on-device LFM2.5-VL-1.6B.
+- RQ4 (C4 router, τ tuned on dev): calls avoided 8.5–12.0%; C1 hallucination cut by 4.6–16.2 points for 1.2–2.2 points of accuracy; probe held-out AUROC (unrecognizable) 0.94.
+- Pending: the on-device LFM2.5-VL-1.6B.

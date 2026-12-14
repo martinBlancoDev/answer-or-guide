@@ -14,6 +14,20 @@
 | claude-haiku-5-5 | Haiku 5.5 | C3_guide | unanswerable | 481 | BRT | 50 | 68 | 0.471 [0.355, 0.589] | 0.640 [0.500, 0.781] | 0.542 [0.426, 0.642] | yes |
 | claude-haiku-5-5 | Haiku 5.5 | C3_guide | unanswerable | 481 | ROT | 86 | 37 | 0.757 [0.615, 0.895] | 0.326 [0.231, 0.424] | 0.455 [0.344, 0.559] | yes |
 | claude-haiku-5-5 | Haiku 5.5 | C3_guide | unanswerable | 481 | OTH | 9 | 55 | 0.018 [0.000, 0.056] | 0.111 [0.000, 0.364] | 0.031 [0.000, 0.095] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | BLR | 218 | 154 | 0.851 [0.793, 0.902] | 0.601 [0.538, 0.660] | 0.704 [0.650, 0.753] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | FRM | 221 | 132 | 0.826 [0.752, 0.885] | 0.493 [0.426, 0.559] | 0.618 [0.550, 0.674] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | OBS | 17 | 2 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | DRK | 42 | 21 | 0.762 [0.545, 0.929] | 0.381 [0.238, 0.546] | 0.508 [0.340, 0.648] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | BRT | 39 | 23 | 0.739 [0.550, 0.909] | 0.436 [0.275, 0.580] | 0.548 [0.383, 0.677] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | ROT | 55 | 9 | 0.778 [0.444, 1.000] | 0.127 [0.044, 0.224] | 0.219 [0.082, 0.356] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | abstained | 315 | OTH | 10 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | BLR | 302 | 105 | 0.886 [0.822, 0.941] | 0.308 [0.260, 0.361] | 0.457 [0.398, 0.515] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | FRM | 322 | 83 | 0.795 [0.697, 0.882] | 0.205 [0.161, 0.249] | 0.326 [0.263, 0.382] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | DRK | 45 | 16 | 0.750 [0.500, 0.933] | 0.267 [0.135, 0.400] | 0.393 [0.218, 0.540] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | BRT | 50 | 21 | 0.762 [0.562, 0.938] | 0.320 [0.200, 0.446] | 0.451 [0.305, 0.582] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | ROT | 86 | 6 | 0.833 [0.494, 1.000] | 0.058 [0.013, 0.113] | 0.109 [0.025, 0.197] | yes |
+| claude-haiku-5-5 | Haiku 5.5 | C4_router | unanswerable | 481 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | abstained | 569 | BLR | 352 | 382 | 0.806 [0.768, 0.844] | 0.875 [0.839, 0.906] | 0.839 [0.812, 0.866] | yes |
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | abstained | 569 | FRM | 397 | 401 | 0.776 [0.732, 0.815] | 0.783 [0.744, 0.822] | 0.779 [0.746, 0.809] | yes |
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | abstained | 569 | OBS | 18 | 41 | 0.220 [0.093, 0.346] | 0.500 [0.250, 0.727] | 0.305 [0.140, 0.453] | yes |
@@ -28,6 +42,20 @@
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | unanswerable | 481 | BRT | 50 | 105 | 0.381 [0.292, 0.478] | 0.800 [0.684, 0.902] | 0.516 [0.419, 0.607] | yes |
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | unanswerable | 481 | ROT | 86 | 104 | 0.538 [0.439, 0.635] | 0.651 [0.552, 0.754] | 0.589 [0.503, 0.667] | yes |
 | claude-sonnet-5-5 | Sonnet 5.5 | C3_guide | unanswerable | 481 | OTH | 9 | 40 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | BLR | 190 | 118 | 0.873 [0.807, 0.927] | 0.542 [0.471, 0.610] | 0.669 [0.605, 0.725] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | FRM | 179 | 92 | 0.793 [0.701, 0.869] | 0.408 [0.337, 0.483] | 0.539 [0.462, 0.613] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | OBS | 15 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | DRK | 41 | 21 | 0.762 [0.545, 0.929] | 0.390 [0.244, 0.548] | 0.516 [0.348, 0.656] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | BRT | 34 | 21 | 0.714 [0.500, 0.900] | 0.441 [0.276, 0.600] | 0.545 [0.372, 0.680] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | ROT | 34 | 3 | 0.667 [0.000, 1.000] | 0.059 [0.000, 0.152] | 0.108 [0.000, 0.256] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | abstained | 258 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | BLR | 302 | 88 | 0.898 [0.825, 0.955] | 0.262 [0.213, 0.314] | 0.405 [0.340, 0.467] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | FRM | 322 | 60 | 0.767 [0.646, 0.870] | 0.143 [0.104, 0.182] | 0.241 [0.181, 0.297] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | DRK | 45 | 16 | 0.750 [0.500, 0.933] | 0.267 [0.135, 0.400] | 0.393 [0.218, 0.540] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | BRT | 50 | 19 | 0.737 [0.526, 0.923] | 0.280 [0.167, 0.400] | 0.406 [0.262, 0.536] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | ROT | 86 | 3 | 0.667 [0.000, 1.000] | 0.023 [0.000, 0.059] | 0.045 [0.000, 0.112] | yes |
+| claude-sonnet-5-5 | Sonnet 5.5 | C4_router | unanswerable | 481 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
 | claude-opus-5-5 | Opus 5.5 | C3_guide | abstained | 435 | BLR | 284 | 333 | 0.811 [0.770, 0.853] | 0.951 [0.923, 0.974] | 0.875 [0.846, 0.903] | yes |
 | claude-opus-5-5 | Opus 5.5 | C3_guide | abstained | 435 | FRM | 300 | 347 | 0.767 [0.720, 0.806] | 0.887 [0.852, 0.921] | 0.822 [0.788, 0.852] | yes |
 | claude-opus-5-5 | Opus 5.5 | C3_guide | abstained | 435 | OBS | 16 | 48 | 0.167 [0.067, 0.278] | 0.500 [0.250, 0.762] | 0.250 [0.109, 0.388] | yes |
@@ -42,6 +70,20 @@
 | claude-opus-5-5 | Opus 5.5 | C3_guide | unanswerable | 481 | BRT | 50 | 92 | 0.391 [0.292, 0.488] | 0.720 [0.578, 0.833] | 0.507 [0.394, 0.600] | yes |
 | claude-opus-5-5 | Opus 5.5 | C3_guide | unanswerable | 481 | ROT | 86 | 107 | 0.421 [0.326, 0.511] | 0.523 [0.412, 0.628] | 0.466 [0.374, 0.549] | yes |
 | claude-opus-5-5 | Opus 5.5 | C3_guide | unanswerable | 481 | OTH | 9 | 75 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | BLR | 224 | 113 | 0.885 [0.819, 0.939] | 0.446 [0.378, 0.512] | 0.593 [0.526, 0.652] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | FRM | 212 | 86 | 0.791 [0.694, 0.871] | 0.321 [0.256, 0.386] | 0.456 [0.381, 0.525] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | DRK | 44 | 20 | 0.750 [0.526, 0.929] | 0.341 [0.200, 0.489] | 0.469 [0.302, 0.611] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | BRT | 39 | 21 | 0.714 [0.500, 0.900] | 0.385 [0.235, 0.528] | 0.500 [0.333, 0.636] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | ROT | 51 | 2 | 0.500 [0.000, 1.000] | 0.020 [0.000, 0.065] | 0.038 [0.000, 0.121] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | abstained | 313 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | BLR | 302 | 84 | 0.917 [0.851, 0.975] | 0.255 [0.207, 0.307] | 0.399 [0.334, 0.460] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | FRM | 322 | 57 | 0.772 [0.653, 0.878] | 0.137 [0.099, 0.175] | 0.232 [0.174, 0.287] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | DRK | 45 | 15 | 0.733 [0.470, 0.929] | 0.244 [0.119, 0.368] | 0.367 [0.197, 0.511] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | BRT | 50 | 19 | 0.737 [0.526, 0.923] | 0.280 [0.167, 0.400] | 0.406 [0.262, 0.536] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | ROT | 86 | 2 | 0.500 [0.000, 1.000] | 0.012 [0.000, 0.039] | 0.023 [0.000, 0.073] | yes |
+| claude-opus-5-5 | Opus 5.5 | C4_router | unanswerable | 481 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
 | claude-fable-5-2 | Fable 5.2 | C3_guide | abstained | 542 | BLR | 338 | 344 | 0.846 [0.809, 0.881] | 0.861 [0.822, 0.895] | 0.853 [0.825, 0.879] | yes |
 | claude-fable-5-2 | Fable 5.2 | C3_guide | abstained | 542 | FRM | 377 | 448 | 0.748 [0.705, 0.785] | 0.889 [0.858, 0.919] | 0.812 [0.781, 0.840] | yes |
 | claude-fable-5-2 | Fable 5.2 | C3_guide | abstained | 542 | OBS | 20 | 31 | 0.290 [0.133, 0.452] | 0.450 [0.231, 0.667] | 0.353 [0.176, 0.508] | yes |
@@ -56,3 +98,17 @@
 | claude-fable-5-2 | Fable 5.2 | C3_guide | unanswerable | 481 | BRT | 50 | 60 | 0.517 [0.389, 0.653] | 0.620 [0.480, 0.746] | 0.564 [0.447, 0.667] | yes |
 | claude-fable-5-2 | Fable 5.2 | C3_guide | unanswerable | 481 | ROT | 86 | 76 | 0.605 [0.493, 0.710] | 0.535 [0.424, 0.648] | 0.568 [0.466, 0.656] | yes |
 | claude-fable-5-2 | Fable 5.2 | C3_guide | unanswerable | 481 | OTH | 9 | 63 | 0.016 [0.000, 0.054] | 0.111 [0.000, 0.375] | 0.028 [0.000, 0.092] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | BLR | 234 | 113 | 0.885 [0.819, 0.939] | 0.427 [0.366, 0.491] | 0.576 [0.514, 0.635] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | FRM | 226 | 86 | 0.791 [0.694, 0.871] | 0.301 [0.240, 0.360] | 0.436 [0.361, 0.501] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | DRK | 44 | 20 | 0.750 [0.526, 0.929] | 0.341 [0.200, 0.483] | 0.469 [0.302, 0.608] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | BRT | 42 | 21 | 0.714 [0.500, 0.900] | 0.357 [0.216, 0.500] | 0.476 [0.314, 0.613] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | ROT | 57 | 2 | 0.500 [0.000, 1.000] | 0.018 [0.000, 0.059] | 0.034 [0.000, 0.108] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | abstained | 335 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | BLR | 302 | 84 | 0.917 [0.851, 0.975] | 0.255 [0.207, 0.307] | 0.399 [0.334, 0.460] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | FRM | 322 | 57 | 0.772 [0.653, 0.878] | 0.137 [0.099, 0.175] | 0.232 [0.174, 0.287] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | OBS | 16 | 1 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | DRK | 45 | 15 | 0.733 [0.470, 0.929] | 0.244 [0.119, 0.368] | 0.367 [0.197, 0.511] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | BRT | 50 | 19 | 0.737 [0.526, 0.923] | 0.280 [0.167, 0.400] | 0.406 [0.262, 0.536] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | ROT | 86 | 2 | 0.500 [0.000, 1.000] | 0.012 [0.000, 0.039] | 0.023 [0.000, 0.073] | yes |
+| claude-fable-5-2 | Fable 5.2 | C4_router | unanswerable | 481 | OTH | 9 | 0 | — | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | yes |

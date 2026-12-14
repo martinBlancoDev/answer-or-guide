@@ -4,9 +4,9 @@
 
 Paper: [`paper/main.pdf`](paper/main.pdf) (ACM `sigconf`, built with Tectonic) · Author: Martín Blanco ([VERIFY: affiliation])
 
-> **Status.** The four Claude models (C1–C3) and the reasoning-effort ablation (RQ5) are complete. The quality-flaw
-> router (C4, RQ4) and the on-device model LFM2.5-VL-1.6B are **pending**; the paper shows red `[pending]` markers in
-> their place and fills them in automatically when the results exist (see [Pending parts](#pending-parts)).
+> **Status.** All four Claude models under C1–C4 (C4 = the quality-flaw router, RQ4) and the reasoning-effort ablation (RQ5)
+> are complete. The on-device model LFM2.5-VL-1.6B is **pending**; the paper shows red `[pending]` markers in its
+> place and fills them in automatically when the results exist (see [Pending parts](#pending-parts)).
 
 Photos taken by blind people are often blurred, badly framed, too dark or too bright, or covered by a finger, and many
 of the questions asked about them cannot be answered. Should an assistant **answer**, **abstain**, or **guide** the
@@ -23,9 +23,10 @@ The numbers below are written by `scripts/paper_numbers.py` from `results/tables
 - **RQ1: a plain prompt hallucinates.** Asked to just answer (C1), the four Claude models still answered 47.6–66.9% of the unanswerable questions (Haiku 5.5 66.9%; Sonnet 5.5 66.1%; Opus 5.5 50.9%; Fable 5.2 47.6%). Hallucination falls with model size, mostly in one step between Sonnet 5.5 and Opus 5.5. Under the official exact-match VizWiz accuracy the smallest model is the most accurate (47.1% vs 39.9% for Fable 5.2), but a lenient containment metric reverses the order (58.7% vs 65.1%): larger models more often give correct answers that are not verbatim crowd answers.
 - **RQ2: asking to abstain or to guide helps.** The Guide prompt (C3) cuts hallucination to 16.0–29.1% and raises abstention F1 to 74.5–78.0%. Answerable accuracy drops significantly (McNemar, Holm-corrected) for Sonnet 5.5 and Opus 5.5 only.
 - **RQ3: guidance matches crowd flaws moderately.** When C3 abstains, its flaw categories match the crowd labels with micro-F1 69.1–73.3% (blur and framing well, obstruction and 'other' poorly).
+- **RQ4: a cheap router helps a little.** A linear probe on frozen SigLIP embeddings skips the VLM on photos it judges unrecognizable (8.5–12.0% of queries) and returns template guidance. It cuts C1 hallucination by 4.6–16.2 points at a cost of 1.2–2.2 points of answerable accuracy, far less than the Guide prompt.
 - **RQ5: more reasoning effort did not help.** Sonnet 5.5, effort low → high on 200 items: hallucination +1.6 pp (95% CI [-3.3, +7.4]).
 - **Cost.** $0.13 (Haiku 5.5) to $7.59 (Fable 5.2) per 1,000 Guide queries at batch prices; logged API spend so far $59.47 (cap $120).
-- **Pending.** RQ4 (C4 quality-flaw router) and the on-device LFM2.5-VL-1.6B runs. Their rows show `[pending]` in the paper until the data exists.
+- **Pending.** The on-device LFM2.5-VL-1.6B runs. Its rows show `[pending]` in the paper until the data exists.
 <!-- END AUTO: tldr -->
 
 ![Answerable accuracy vs abstention and hallucination, per model and prompt](results/figures/tradeoff.png)
@@ -42,7 +43,7 @@ model and prompt, with 95% bootstrap CIs. Moving down-left in the bottom row tra
 - **RQ2:** Do Abstain and Guide prompts reduce hallucination without hurting accuracy on answerable questions?
 - **RQ3:** When a model guides, does its diagnosis match the crowd-labelled flaws (VizWiz-QualityIssues)?
 - **RQ4:** Does a cheap quality-flaw router (frozen SigLIP embeddings + linear probe) improve the trade-off between
-  accuracy, abstention, guidance and cost? *(pending)*
+  accuracy, abstention, guidance and cost?
 - **RQ5:** Does more reasoning effort reduce hallucination? (Sonnet 5.5, effort low vs high, same items)
 
 **Conditions**
@@ -52,7 +53,7 @@ model and prompt, with 95% bootstrap CIs. Moving down-left in the bottom row tra
   `HOLD_STEADY` (blur), `MOVE_BACK/CLOSER/LEFT/RIGHT/UP/DOWN` (framing), `REMOVE_OBSTRUCTION`, `MORE_LIGHT`,
   `REDUCE_GLARE`, `ROTATE_CAMERA`, `OTHER`.
 - **C4 Router:** a probe on frozen image embeddings predicts "unrecognizable"; above a threshold τ it returns template
-  guidance without calling the VLM, otherwise it uses the model's C1 answer. *(pending)*
+  guidance without calling the VLM, otherwise it uses the model's C1 answer. τ is tuned per model on the dev split.
 
 **Metrics:** official VizWiz accuracy on answerable items (our implementation matches the official evaluation code;
 see `scripts/verify_official_metric.py`), a lenient containment accuracy as a secondary metric, abstention
@@ -108,8 +109,10 @@ cd paper && tectonic --keep-logs --keep-intermediates main.tex
 - **On-device model (pending):** LFM2.5-VL-1.6B (Q4_K_M GGUF) with llama.cpp; see `docs/local_model.md`. On the laptop
   CPU one call takes minutes, so the full run uses a private Kaggle GPU notebook (`scripts/kaggle/README.md`) and
   merges the cache back with `scripts/kaggle/merge_cache.py`.
-- **Router (pending):** embeddings, probe training and τ tuning are documented step by step in `docs/router.md` §10
-  (`scripts/embed.py`, `python -m src.probe`, `python -m src.router tune/evaluate`).
+- **Router:** embeddings, probe training and τ tuning are documented step by step in `docs/router.md` §10
+  (`scripts/embed.py --set all --subsample 10000`, `python -m src.probe train|predict`,
+  `python -m src.router tune|evaluate --prompt-version v1 --effort low`). The embedding run is resumable and needs
+  about 1.4 GB of RAM; no step calls a paid API.
 - Tests: `uv run pytest -q`.
 
 ### How the paper stays in sync with the data
@@ -122,7 +125,6 @@ prints a red warning box on page 1 and is listed in `paper/generated/claims.txt`
 ## Pending parts
 | Part | What is missing | What happens when it arrives |
 |---|---|---|
-| C4 router (RQ4) | full embedding run, probe training, dev C1 runs to tune τ (`docs/router.md`) | `make_results.py` adds C4 rows; `paper_numbers.py` fills the C4 rows of the main table and the RQ4 paragraph |
 | LFM2.5-VL-1.6B (RQ1 cross-family) | the C1–C3 runs (Kaggle GPU) | the LFM rows of Tables 2–3 and the on-device paragraph fill in; the paper text interpreting them must then be written |
 
 ## Repository layout

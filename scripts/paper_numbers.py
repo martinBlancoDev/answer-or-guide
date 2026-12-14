@@ -652,6 +652,7 @@ def assistance_macros(M: Macros, asum: pd.DataFrame | None, agrid: pd.DataFrame 
 def router_macros(M: Macros, names: dict[str, str]) -> None:
     """RQ4 cost side (results/router/c4_<model>_eval_<gate>.json from `python -m src.router evaluate`)."""
     rdir = REPO / "results" / "router"
+    avoided: list[float] = []
     for mid in CLAUDE + LOCAL:
         mk = MODEL_KEYS[mid]
         files = sorted(rdir.glob(f"c4_{mid}_eval_*.json")) if rdir.exists() else []
@@ -664,8 +665,32 @@ def router_macros(M: Macros, names: dict[str, str]) -> None:
         cost = d.get("cost", {}) or {}
         M.num(f"RouterTau{mk}", d.get("tau", float("nan")), "dec3")
         M.num(f"RouterCallsAvoided{mk}", cost.get("frac_calls_avoided", float("nan")), "pct")
+        if mid in CLAUDE and not isnan(cost.get("frac_calls_avoided", float("nan"))):
+            avoided.append(float(cost["frac_calls_avoided"]))
         sf = cost.get("savings_frac")
         M.num(f"RouterSavingsPct{mk}", float("nan") if sf is None else sf, "pct")
+    if avoided:
+        M.num("RouterCallsAvoidedMin", min(avoided), "pct", "Claude models")
+        M.num("RouterCallsAvoidedMax", max(avoided), "pct", "Claude models")
+    else:
+        M.mark_pending("RouterCallsAvoidedMin", "C4")
+        M.mark_pending("RouterCallsAvoidedMax", "C4")
+    # probe quality on its held-out part of the training pool (results/probe/metrics_<encoder>_pooled.json)
+    pm = sorted((REPO / "results" / "probe").glob("metrics_*_pooled.json"))
+    probe_stems = ("ProbeAUROCUnrec", "ProbeAPUnrec", "ProbeMacroAUROC", "ProbeNEmbedded", "ProbeNPoolTotal",
+                   "ProbeNHoldout")
+    if not pm:
+        for stem in probe_stems:
+            M.mark_pending(stem, "C4")
+        return
+    d = json.loads(pm[0].read_text(encoding="utf-8"))
+    unrec = d.get("per_label", {}).get("unrecognizable", {})
+    M.num("ProbeAUROCUnrec", unrec.get("auroc", float("nan")), "dec2", "held-out AUROC, unrecognizable")
+    M.num("ProbeAPUnrec", unrec.get("average_precision", float("nan")), "dec2", "held-out AP, unrecognizable")
+    M.num("ProbeMacroAUROC", d.get("macro_auroc_main", float("nan")), "dec2", "macro AUROC, main labels")
+    M.num("ProbeNEmbedded", d.get("n_stored", float("nan")), "intc", "training-pool images embedded")
+    M.num("ProbeNPoolTotal", d.get("n_pool_total", float("nan")), "intc", "training pool size")
+    M.num("ProbeNHoldout", d.get("n_holdout", float("nan")), "intc", "held-out part")
 
 
 # =============================================================================================
@@ -675,7 +700,7 @@ def range_macros(M: Macros, main: pd.DataFrame | None, names: dict[str, str]) ->
     if main is None:
         return
     claude = main[main.model.isin(CLAUDE)]
-    for cond, ck in list(COND_KEYS.items())[:3]:
+    for cond, ck in COND_KEYS.items():
         c = claude[claude.condition == cond]
         for col, (stem, kind) in MAIN_METRICS.items():
             if col not in ("hallucination_rate", "answerable_accuracy", "lenient_accuracy_answerable",
@@ -684,6 +709,9 @@ def range_macros(M: Macros, main: pd.DataFrame | None, names: dict[str, str]) ->
                 continue
             v = c[col].dropna()
             if v.empty:
+                if cond == "C4_router":  # router not run yet: keep the text compilable
+                    for suffix in ("Min", "Max", "ArgMin", "ArgMax"):
+                        M.mark_pending(f"{stem}{ck}{suffix}", "C4")
                 continue
             M.num(f"{stem}{ck}Min", v.min(), kind)
             M.num(f"{stem}{ck}Max", v.max(), kind)
@@ -699,12 +727,15 @@ def range_macros(M: Macros, main: pd.DataFrame | None, names: dict[str, str]) ->
     # drop C1 -> C2/C3 across the Claude models, as unsigned percentage points (for "cut by X-Y points")
     wide = claude.set_index(["model", "condition"])
     for col, stem in (("hallucination_rate", "Hallu"), ("answerable_accuracy", "Acc")):
-        for b in ("C2_abstain", "C3_guide"):
+        for b in ("C2_abstain", "C3_guide", "C4_router"):
             drops = [wide.loc[(m, "C1_plain"), col] - wide.loc[(m, b), col] for m in CLAUDE
                      if (m, "C1_plain") in wide.index and (m, b) in wide.index]
             if drops:
                 M.num(f"Drop{stem}COne{COND_KEYS[b]}Min", min(drops), "pct")
                 M.num(f"Drop{stem}COne{COND_KEYS[b]}Max", max(drops), "pct")
+            elif b == "C4_router":
+                M.mark_pending(f"Drop{stem}COne{COND_KEYS[b]}Min", "C4")
+                M.mark_pending(f"Drop{stem}COne{COND_KEYS[b]}Max", "C4")
     # change C1 -> C3 / C1 -> C2 per model (pp)
     for mid in CLAUDE + LOCAL:
         mk = MODEL_KEYS[mid]
@@ -712,7 +743,7 @@ def range_macros(M: Macros, main: pd.DataFrame | None, names: dict[str, str]) ->
         for col, stem in (("hallucination_rate", "Hallu"), ("answerable_accuracy", "Acc"),
                           ("lenient_accuracy_answerable", "Len"), ("coverage", "Cov"),
                           ("accuracy_when_answering", "AccAns")):
-            for a, b in (("C1_plain", "C2_abstain"), ("C1_plain", "C3_guide")):
+            for a, b in (("C1_plain", "C2_abstain"), ("C1_plain", "C3_guide"), ("C1_plain", "C4_router")):
                 name = f"Chg{stem}{COND_KEYS[a]}{COND_KEYS[b]}{mk}"
                 if a in rows.index and b in rows.index:
                     M.num(name, rows.loc[b, col] - rows.loc[a, col], "pp")
@@ -1027,6 +1058,23 @@ def claims(main: pd.DataFrame | None, pt: pd.DataFrame | None, gpc_info: dict[st
     add("rq5_tests_ns", "RQ5: neither McNemar test is significant after Holm", lambda: True)  # replaced in build()
     add("assist_best_all", "The best assistance system ranks first under every weight combination",
         lambda: float(asum["share_rank1"].max()) == 1.0)
+    # RQ4 (C4 router): only checked once the C4 rows exist, so a missing router run is not a failed claim
+    if m is not None and any(c == "C4_router" for _, c in m.index):
+        def drop(x: str, col: str) -> float:
+            return v(x, "C1_plain", col) - v(x, "C4_router", col)
+
+        add("rq4_hallu_between", "For every Claude model: hallucination C3 < C4 < C1",
+            lambda: all(v(x, "C3_guide", "hallucination_rate") < v(x, "C4_router", "hallucination_rate")
+                        < v(x, "C1_plain", "hallucination_rate") for x in CLAUDE))
+        add("rq4_acc_small", "C1 -> C4: official answerable accuracy falls by at most 2.5 points, every model",
+            lambda: all(0 <= drop(x, "answerable_accuracy") <= 0.025 for x in CLAUDE))
+        add("rq4_haiku_most", "C1 -> C4: the hallucination drop is largest for Haiku",
+            lambda: max(CLAUDE, key=lambda x: drop(x, "hallucination_rate")) == "claude-haiku-5-5")
+        add("rq4_haiku_over_dev_limit", "C1 -> C4: Haiku's eval accuracy drop exceeds the 2-point limit set on dev",
+            lambda: drop("claude-haiku-5-5", "answerable_accuracy") > 0.02)
+        add("rq4_assist_between", "Assistance (default weights): C1 < C4 < C3 for every Claude model",
+            lambda: all(v(x, "C1_plain", "assistance") < v(x, "C4_router", "assistance")
+                        < v(x, "C3_guide", "assistance") for x in CLAUDE))
     return out
 
 
@@ -1059,9 +1107,19 @@ def readme_snippet(M: Macros, names: dict[str, str], cl: dict[str, bool | None])
         f"hallucination {g('RQFiveHalluDelta')} pp (95% CI {g('RQFiveHalluDeltaCI')})."),
         (f"- **Cost.** ${g('USDkCThreeHaiku')} (Haiku 5.5) to ${g('USDkCThreeFable')} (Fable 5.2) per 1,000 Guide "
         f"queries at batch prices; logged API spend so far ${g('TotalSpendUSD')} (cap ${g('BudgetUSD')})."),
-        ("- **Pending.** RQ4 (C4 quality-flaw router) and the on-device LFM2.5-VL-1.6B runs. Their rows show "
-        "`[pending]` in the paper until the data exists."),
     ]
+    c4_ready = "pending" not in g("HalluCFourHaiku")
+    if c4_ready:
+        lines.insert(4, (  # before RQ5
+            f"- **RQ4: a cheap router helps a little.** A linear probe on frozen SigLIP embeddings skips the VLM on "
+            f"photos it judges unrecognizable ({g('RouterCallsAvoidedMin')}–{g('RouterCallsAvoidedMax')}% of "
+            f"queries) and returns template guidance. It cuts C1 hallucination by {g('DropHalluCOneCFourMin')}–"
+            f"{g('DropHalluCOneCFourMax')} points at a cost of {g('DropAccCOneCFourMin')}–{g('DropAccCOneCFourMax')} "
+            f"points of answerable accuracy, far less than the Guide prompt."))
+    lines.append("- **Pending.** The on-device LFM2.5-VL-1.6B runs. Its rows show `[pending]` in the paper until the "
+                 "data exists." if c4_ready else
+                 "- **Pending.** RQ4 (C4 quality-flaw router) and the on-device LFM2.5-VL-1.6B runs. Their rows show "
+                 "`[pending]` in the paper until the data exists.")
     return "\n".join(lines) + "\n"
 
 
@@ -1089,8 +1147,17 @@ def cheatsheet_snippet(M: Macros, names: dict[str, str]) -> str:
         f"{g('PilotAccVZero')}% → {g('PilotAccVOne')}%."),
         (f"- Official metric port checked against the official VizWiz code on {g('MetricVerifyN')} cases "
         f"({g('MetricVerifyMismatch')} mismatches). Total API spend ${g('TotalSpendUSD')} (cap ${g('BudgetUSD')})."),
-        "- Pending: C4 router (RQ4) and the on-device LFM2.5-VL-1.6B.",
     ]
+    if "pending" not in g("HalluCFourHaiku"):
+        extra += [
+            (f"- RQ4 (C4 router, τ tuned on dev): calls avoided {g('RouterCallsAvoidedMin')}–"
+             f"{g('RouterCallsAvoidedMax')}%; C1 hallucination cut by {g('DropHalluCOneCFourMin')}–"
+             f"{g('DropHalluCOneCFourMax')} points for {g('DropAccCOneCFourMin')}–{g('DropAccCOneCFourMax')} points of "
+             f"accuracy; probe held-out AUROC (unrecognizable) {g('ProbeAUROCUnrec')}."),
+            "- Pending: the on-device LFM2.5-VL-1.6B.",
+        ]
+    else:
+        extra.append("- Pending: C4 router (RQ4) and the on-device LFM2.5-VL-1.6B.")
     return "\n".join([head, sep, *rows, *extra]) + "\n"
 
 

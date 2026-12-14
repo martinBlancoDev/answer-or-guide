@@ -15,10 +15,13 @@ template guidance (English and Spanish) without calling the VLM. Otherwise it us
 | `src/router.py` | gates, templates, routing, C4 `ItemResult`s, τ tuning, cost model (`plan-calls`, `tune`, `evaluate`, `fit-gate`) |
 | `tests/test_probe.py`, `tests/test_router.py` | 36 tests on synthetic data (no weights, no torch import, no images) |
 
-Status on 2026-12-13: code and tests are done, the weights are downloaded and verified, and 100 training
-images are embedded (the timing run). The full embedding run, probe training and τ tuning have **not** been
-run. The embedding run waits for the user's go-ahead because the machine is shared. τ tuning waits for the
-dev C1 outputs (§9).
+Status on 2026-12-14: done. 1,800 eval/dev images and a stratified 10,000-image subsample of the training pool
+are embedded; the probe is trained (held-out AUROC for *unrecognizable* in
+`results/probe/metrics_siglip-base-patch16-224_pooled.json`); τ is tuned per Claude model on dev
+(`results/router/tau_<model>_dev.json`) and C4 is evaluated on eval (`results/router/c4_<model>_eval_unrec.json`).
+The paper's numbers come from these files via `scripts/make_results.py` and `scripts/paper_numbers.py`.
+Note: `python -m src.probe` / `python -m src.router` delegate to the imported module, so saved objects are
+pickled as `src.probe.QualityProbe` / `src.router.LearnedGate` and load from any entry point.
 
 ---
 

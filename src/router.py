@@ -703,4 +703,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Delegate to the importable module so that a LearnedGate pickled by `fit-gate` references
+    # `src.router.LearnedGate` rather than `__main__.LearnedGate` (same issue as in src/probe.py).
+    from src.router import main as _main  # noqa: PLW0406 (intentional, see comment above)
+
+    raise SystemExit(_main())

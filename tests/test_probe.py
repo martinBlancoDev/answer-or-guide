@@ -305,3 +305,25 @@ def test_probe_settings_from_repo_config():
     s = ProbeSettings.from_config()
     assert s.labels == ("unrecognizable", "BLR", "FRM", "OBS", "DRK", "BRT", "ROT")
     assert s.aux_labels == ("OTH",) and s.class_weight == "balanced" and s.seed == 42
+
+
+@pytest.mark.parametrize("module", ["src.probe", "src.router"])
+def test_module_entry_point_delegates_to_importable_module(module, monkeypatch):
+    """`python -m src.probe|src.router` must run the *imported* module's main().
+
+    Otherwise objects saved from the CLI (QualityProbe, LearnedGate) are pickled as `__main__.<Class>`
+    and cannot be loaded from any other entry point (regression: `src.router tune` failed to load the
+    probe trained by `python -m src.probe train`).
+    """
+    import importlib
+    import runpy
+    import warnings
+
+    mod = importlib.import_module(module)
+    called = []
+    monkeypatch.setattr(mod, "main", lambda argv=None: called.append(True) or 0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # runpy: module already in sys.modules
+        with pytest.raises(SystemExit) as exc:
+            runpy.run_module(module, run_name="__main__")
+    assert called == [True] and exc.value.code == 0

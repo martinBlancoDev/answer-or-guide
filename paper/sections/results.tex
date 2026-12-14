@@ -3,7 +3,7 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{tradeoff.pdf}
+\includegraphics[width=0.86\textwidth]{tradeoff.pdf}
 \caption{Answerable accuracy (official metric) against abstention rate on all items (top) and against hallucination
 rate on gold-unanswerable items (bottom), per model and prompt; evaluation split, \NEval{} items per model. Error bars
 are \BootConf\% bootstrap CIs; grey points are the other models. Moving down-left in the bottom row trades accuracy for
@@ -18,7 +18,7 @@ bottom row, that is, they hallucinate less; for Sonnet and Opus, C3 also lies lo
 \begin{table*}[t]
 \caption{Main results on the evaluation split (\NEval{} items: \NAns{} answerable, \NUnans{} unanswerable). Accuracy
 on answerable items (abstention = wrong); Abst.: abstention rate, all items; hallucination: unanswerable items;
-guidance micro-F1: items where \Cthree{} abstained; brackets: \BootConf\% bootstrap CIs; Assist.: assistance score; USD/1k:
+guidance micro-F1: items where the system abstained; brackets: \BootConf\% bootstrap CIs; Assist.: assistance score; USD/1k:
 cost per 1,000 queries (batch prices). Values in \% except Assist.\ and USD.}
 \label{tab:main}
 \small
@@ -149,14 +149,18 @@ for every model, and \AssistBestSystem{} ranks first under all \AssistNCombos{} 
 because only guided abstentions can earn full credit; we report it as a summary, not as a primary metric.
 
 
-\subsection{Pending: router (RQ4) and on-device model}
-\label{sec:pending}
-\textbf{\Cfour.} The probe, the embeddings and the development-split \Cone{} runs needed to tune $\tau$
-are not finished. When they are, the \Cfour{} rows of Table~\ref{tab:main} and the share of VLM calls avoided (e.g.,
-Sonnet: \RouterCallsAvoidedSonnet) fill in automatically.
+\subsection{RQ4: Quality-flaw router}
+\label{sec:rq4}
+With $\tau$ tuned on the development split, \Cfour{} returned template guidance without calling the model for
+\RouterCallsAvoidedMin--\RouterCallsAvoidedMax\% of the evaluation queries (Table~\ref{tab:main}). Compared with
+\Cone, it lowered hallucination by \DropHalluCOneCFourMin--\DropHalluCOneCFourMax{} points (most for Haiku) and cost
+\DropAccCOneCFourMin--\DropAccCOneCFourMax{} points of answerable accuracy; Haiku's loss slightly exceeds the
+\RouterMaxAccDropPts-point limit set on the development split. The router is far weaker than the Guide prompt: every
+model hallucinates more under \Cfour{} than under \Cthree. By design, the probe judges image quality, not whether the photo shows what was asked about, so it
+misses sharp photos of the wrong thing.
 
-\textbf{On-device LFM2.5-VL-1.6B.} Its results (e.g., \Cone{} hallucination: \HalluCOneLFM) are pending. On the shared
-laptop CPU, one call took \LFMCpuSecTiled\,s on average (\LFMCpuNTimed{} pilot photos, \Cone, the same
-\MaxLongEdge-pixel input as the other models, under background load), so the full run is being moved to a GPU
-notebook. Downscaling to \LFMSingleTileEdge\,px cut this to \LFMCpuSecSingleTile\,s per call but would give this model
-a smaller input than the others.
+\paragraph{On-device model (pending).}
+\label{sec:pending}
+Results for LFM2.5-VL-1.6B (e.g., \Cone{} hallucination: \HalluCOneLFM) are pending. On a shared laptop CPU one call took
+\LFMCpuSecTiled\,s on average (\LFMCpuNTimed{} pilot photos, the same \MaxLongEdge-pixel input, under background
+load), so the full run is moving to a GPU notebook.

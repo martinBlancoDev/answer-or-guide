@@ -520,4 +520,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Delegate to the importable module: run as `python -m src.probe`, this file is `__main__`, and a
+    # QualityProbe saved from here would be pickled as `__main__.QualityProbe`, which no other entry
+    # point (e.g. `python -m src.router`) can unpickle.
+    from src.probe import main as _main  # noqa: PLW0406 (intentional, see comment above)
+
+    raise SystemExit(_main())
