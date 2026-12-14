@@ -99,12 +99,20 @@ def _take(data: Any, idx: np.ndarray) -> Any:
     return [data[i] for i in idx]
 
 
-def _resample_indices(n: int, n_resamples: int, seed: int) -> np.ndarray:
+def resample_indices(n: int, n_resamples: int, seed: int) -> np.ndarray:
+    """Bootstrap index matrix of shape (n_resamples, n), drawn with replacement from a seeded RNG.
+
+    Public so that analysis code resamples exactly the same items as the functions in this module.
+    """
     rng = np.random.default_rng(seed)
     return rng.integers(0, n, size=(n_resamples, n))
 
 
-def _percentile_ci(values: np.ndarray, confidence: float) -> tuple[float, float, int]:
+def percentile_ci(values: np.ndarray, confidence: float) -> tuple[float, float, int]:
+    """Percentile CI of bootstrap statistics; returns (low, high, n_valid).
+
+    NaN resamples are dropped; the CI is NaN when fewer than half of the resamples are valid.
+    """
     valid = values[~np.isnan(values)]
     n_valid = int(valid.size)
     if n_valid < max(1, values.size // 2):
@@ -141,9 +149,9 @@ def bootstrap_ci(
     if isinstance(data, (list, tuple)) and data and isinstance(data[0], (int, float, bool, np.number)):
         data = np.asarray(data, dtype=float)
     estimate = _as_float(statistic(data))
-    idx = _resample_indices(n, n_resamples, seed)
+    idx = resample_indices(n, n_resamples, seed)
     values = np.array([_as_float(statistic(_take(data, row))) for row in idx])
-    low, high, n_valid = _percentile_ci(values, confidence)
+    low, high, n_valid = percentile_ci(values, confidence)
     return BootstrapResult(estimate, low, high, n_resamples, n_valid, confidence)
 
 
@@ -169,11 +177,11 @@ def paired_bootstrap_diff(
         data_a = np.asarray(data_a, dtype=float)
         data_b = np.asarray(data_b, dtype=float)
     estimate = _as_float(statistic(data_a)) - _as_float(statistic(data_b))
-    idx = _resample_indices(n, n_resamples, seed)
+    idx = resample_indices(n, n_resamples, seed)
     diffs = np.array(
         [_as_float(statistic(_take(data_a, row))) - _as_float(statistic(_take(data_b, row))) for row in idx]
     )
-    low, high, n_valid = _percentile_ci(diffs, confidence)
+    low, high, n_valid = percentile_ci(diffs, confidence)
     valid = diffs[~np.isnan(diffs)]
     if valid.size == 0:
         p = float("nan")

@@ -8,10 +8,10 @@ drawn). With the resamples stacked in a matrix ``C`` (R x n), every metric for e
 few matrix-vector products.
 
 Equivalence with ``src.stats`` (tested in ``tests/test_analysis.py``):
-- The resampled indices are ``src.stats._resample_indices(n, R, seed)`` (seed 42, R = 1000), i.e.
+- The resampled indices are ``src.stats.resample_indices(n, R, seed)`` (seed 42, R = 1000), i.e.
   exactly the resamples ``bootstrap_ci`` draws for the same n. Resample r counts item i
   ``C[r, i]`` times, so a sum over the resample equals ``C[r] @ x``.
-- CI = ``src.stats._percentile_ci`` (percentile method; NaN resamples dropped; NaN CI if fewer
+- CI = ``src.stats.percentile_ci`` (percentile method; NaN resamples dropped; NaN CI if fewer
   than half are valid).
 - Point estimates use multiplicities all equal to 1 and are cross-checked against
   ``src.metrics.summarize`` by the pipeline.
@@ -39,8 +39,8 @@ from src.stats import (
     DEFAULT_CONFIDENCE,
     DEFAULT_N_RESAMPLES,
     DEFAULT_SEED,
-    _percentile_ci,
-    _resample_indices,
+    percentile_ci,
+    resample_indices,
 )
 
 GUIDANCE_SUBSETS = ("abstained", "unanswerable", "all")
@@ -145,7 +145,7 @@ def item_arrays(scored: pd.DataFrame, gt_answers: Mapping[str, Sequence[str]] | 
 # ---------------------------------------------------------------------------------------------
 @lru_cache(maxsize=8)
 def _counts_cached(n: int, n_resamples: int, seed: int) -> np.ndarray:
-    idx = _resample_indices(n, n_resamples, seed)                 # (R, n), identical to src.stats
+    idx = resample_indices(n, n_resamples, seed)                 # (R, n), identical to src.stats
     flat = (idx + (np.arange(n_resamples) * n)[:, None]).ravel()
     counts = np.bincount(flat, minlength=n_resamples * n).reshape(n_resamples, n).astype(np.float64)
     counts.setflags(write=False)
@@ -267,7 +267,7 @@ class CI:
 
 
 def ci_from(estimate: float, values: np.ndarray, confidence: float = DEFAULT_CONFIDENCE) -> CI:
-    low, high, n_valid = _percentile_ci(np.asarray(values, dtype=np.float64), confidence)
+    low, high, n_valid = percentile_ci(np.asarray(values, dtype=np.float64), confidence)
     return CI(float(estimate), low, high, n_valid)
 
 
@@ -336,7 +336,7 @@ def paired_diff(
     out = {}
     for k in names:
         d = ba[k] - bb[k]
-        low, high, _ = _percentile_ci(d, confidence)
+        low, high, _ = percentile_ci(d, confidence)
         valid = d[~np.isnan(d)]
         p = float(min(1.0, 2 * min(np.mean(valid <= 0), np.mean(valid >= 0)))) if valid.size else float("nan")
         out[k] = (float(ea[k][0] - eb[k][0]), low, high, p)
@@ -361,7 +361,7 @@ def paired_rate_diff(
         return float("nan"), float("nan"), float("nan")
     C = counts_matrix(n, n_resamples, seed)
     d = (C @ xa - C @ xb) / n
-    low, high, _ = _percentile_ci(d, confidence)
+    low, high, _ = percentile_ci(d, confidence)
     return float(xa.mean() - xb.mean()), low, high
 
 
